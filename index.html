@@ -109,6 +109,17 @@
     .setting-btn.danger { color: var(--danger); border-color: var(--danger); }
     .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; opacity: 0; transition: opacity 0.3s; z-index: 300; }
     .toast.show { opacity: 1; }
+    .add-habit-btn { width: 100%; padding: 14px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 12px; color: var(--accent); font-size: 0.9rem; font-weight: 600; cursor: pointer; margin-bottom: 16px; }
+    .add-habit-btn:hover { border-color: var(--accent); }
+    .section-title { font-size: 0.8rem; color: var(--text-muted); margin: 16px 0 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .habit-card { background: var(--bg-card); border-radius: 14px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--border); border-left: 4px solid var(--accent); }
+    .habit-card .category { font-size: 0.65rem; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+    .modal select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.85rem; margin-bottom: 14px; }
+    .modal input[type="number"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.85rem; margin-bottom: 14px; }
+    .modal label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; }
+    .delete-habit { background: var(--danger); color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.7rem; cursor: pointer; margin-left: 6px; }
+    .info-btn { background: none; border: none; color: var(--text-muted); font-size: 0.9rem; cursor: pointer; padding: 4px 8px; border-radius: 50%; }
+    .info-btn:hover { background: var(--border); }
   </style>
 </head>
 <body>
@@ -139,6 +150,9 @@
       <div class="stat-box"><div class="value" id="statToday">0/6</div><div class="label">Today</div></div>
       <div class="stat-box"><div class="value" id="statBest">0</div><div class="label">Perfect</div></div>
     </div>
+    <button class="add-habit-btn" onclick="showAddHabitModal()">+ Add Custom Habit</button>
+    <div id="habitsContainer"></div>
+    <h4 class="section-title">Six Tests</h4>
     <div id="testsContainer"></div>
   </div>
 
@@ -153,7 +167,7 @@
     <div class="setting-row"><span class="setting-label">Export Backup</span><button class="setting-btn" onclick="exportData()">Download</button></div>
     <div class="setting-row"><span class="setting-label">Import Backup</span><button class="setting-btn" onclick="document.getElementById('importFile').click()">Upload</button><input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)"></div>
     <div class="setting-row"><span class="setting-label">Reset All</span><button class="setting-btn danger" onclick="showResetAllModal()">Reset</button></div>
-    <div style="margin-top:28px;text-align:center;color:var(--text-muted);font-size:0.75rem;"><p>六つの試練 v1.0</p><p style="margin-top:4px;">Japanese-Inspired Discipline</p></div>
+    <div style="margin-top:28px;text-align:center;color:var(--text-muted);font-size:0.75rem;"><p>六つの試練 v1.1</p><p style="margin-top:4px;">Japanese-Inspired Discipline</p></div>
   </div>
 
   <nav class="bottom-nav">
@@ -206,6 +220,39 @@
       <div class="modal-btns">
         <button class="btn btn-secondary" onclick="closeModal('shareModal')">Close</button>
         <button class="btn btn-primary" onclick="copyShareLink()">Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="addHabitModal">
+    <div class="modal">
+      <h3>➕ Add Custom Habit</h3>
+      <label>Habit Name</label>
+      <input type="text" id="habitName" placeholder="e.g., Wake up at 6am">
+      <label>Category (Which test does it fall under?)</label>
+      <select id="habitCategory">
+        <option value="shugyo">🎯 Shugyo — Consistency</option>
+        <option value="ganbaru">💪 Ganbaru — Perseverance</option>
+        <option value="seiza">🧘 Seiza — Mental Stillness</option>
+        <option value="harahachibu">🍵 Hara Hachi Bu — Impulse Control</option>
+        <option value="shokunin">🔨 Shokunin — Craftsmanship</option>
+        <option value="gaman">🌊 Gaman — Emotional Resilience</option>
+      </select>
+      <label>Target Days</label>
+      <input type="number" id="habitDays" value="100" min="1" max="365">
+      <div class="modal-btns">
+        <button class="btn btn-secondary" onclick="closeModal('addHabitModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="addHabit()">Add Habit</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="infoModal">
+    <div class="modal">
+      <h3 id="infoTitle">ℹ️ Info</h3>
+      <p id="infoText" style="text-align:left;line-height:1.6;"></p>
+      <div class="modal-btns">
+        <button class="btn btn-primary" onclick="closeModal('infoModal')" style="width:100%">Got it</button>
       </div>
     </div>
   </div>
@@ -377,7 +424,6 @@ function validateData(raw) {
       history: (Array.isArray(t.history) ? t.history : []).filter(d => dateRegex.test(d)),
       notes: {}
     };
-    // Validate notes (only string values under valid date keys)
     if (t.notes && typeof t.notes === 'object') {
       Object.entries(t.notes).forEach(([k, v]) => {
         if (dateRegex.test(k) && typeof v === 'string' && v.length < 500) {
@@ -387,16 +433,41 @@ function validateData(raw) {
     }
   });
 
+  // Validate custom habits
+  clean.habits = [];
+  if (Array.isArray(raw.habits)) {
+    raw.habits.forEach(h => {
+      if (!h || typeof h.name !== 'string' || !validTestIds.includes(h.category)) return;
+      clean.habits.push({
+        id: typeof h.id === 'string' ? h.id : 'habit_' + Date.now(),
+        name: h.name.slice(0, 100),
+        category: h.category,
+        target: Math.max(1, Math.min(365, Number(h.target) || 100)),
+        streak: Math.max(0, Number(h.streak) || 0),
+        longestStreak: Math.max(0, Number(h.longestStreak) || 0),
+        lastChecked: dateRegex.test(h.lastChecked) ? h.lastChecked : null,
+        history: (Array.isArray(h.history) ? h.history : []).filter(d => dateRegex.test(d)),
+        notes: {}
+      });
+    });
+  }
+
   return clean;
 }
 
 const TESTS = [
-  { id:'shugyo', name:'Shugyo', jp:'修行', target:100, desc:'One habit daily for 100 days', emoji:'🎯' },
-  { id:'ganbaru', name:'Ganbaru', jp:'頑張る', target:30, desc:'Continue when motivation fades', emoji:'💪' },
-  { id:'seiza', name:'Seiza', jp:'正座', target:30, desc:'5 min focused breathing', emoji:'🧘' },
-  { id:'harahachibu', name:'Hara Hachi Bu', jp:'腹八分', target:30, desc:'Stop at 80% full', emoji:'🍵' },
-  { id:'shokunin', name:'Shokunin', jp:'職人', target:30, desc:'One task with full attention', emoji:'🔨' },
-  { id:'gaman', name:'Gaman', jp:'我慢', target:30, desc:'Pause before reacting', emoji:'🌊' }
+  { id:'shugyo', name:'Shugyo', jp:'修行', target:100, desc:'One habit daily for 100 days', emoji:'🎯',
+    info:'Shugyo means "austere training" — the practice of dedicating yourself to one positive habit every single day for 100 consecutive days. Examples: Wake up at 6am, exercise daily, read 30 minutes, write in journal. If you miss a day, restart from Day 1.' },
+  { id:'ganbaru', name:'Ganbaru', jp:'頑張る', target:30, desc:'Continue when motivation fades', emoji:'💪',
+    info:'Ganbaru means "to persist" or "do your best" — continue working on something even after your initial excitement and motivation have disappeared. Finish that abandoned book, complete an online course, resume a skill you wanted to master.' },
+  { id:'seiza', name:'Seiza', jp:'正座', target:30, desc:'5 min focused breathing', emoji:'🧘',
+    info:'Seiza is the formal sitting position — this test is about mental stillness. Sit quietly for 5 minutes every day, focus on your breath. No phone, no distractions. When your mind wanders, gently return to your breath.' },
+  { id:'harahachibu', name:'Hara Hachi Bu', jp:'腹八分', target:30, desc:'Stop at 80% full', emoji:'🍵',
+    info:'Hara Hachi Bu is an Okinawan principle: eat until you are 80% full, then stop. Eat slowly and mindfully, pay attention to your body signals, avoid eating while distracted. This is about impulse control, not restriction.' },
+  { id:'shokunin', name:'Shokunin', jp:'職人', target:30, desc:'One task with full attention', emoji:'🔨',
+    info:'Shokunin means "craftsman" — bringing full attention, dedication, and care to even ordinary tasks. Make your bed perfectly, organize your desk, clean thoroughly. Do not rush. Complete the task to the best of your ability, even when no one is watching.' },
+  { id:'gaman', name:'Gaman', jp:'我慢', target:30, desc:'Pause before reacting', emoji:'🌊',
+    info:'Gaman means "enduring with patience and dignity" — when facing difficulty, pause before reacting emotionally. Focus on solutions rather than complaints. Take responsibility for what you control. This is not about suppressing feelings, but responding with wisdom.' }
 ];
 const LEVELS = [
   {level:1,title:'Beginner',xp:0},{level:2,title:'Apprentice',xp:100},{level:3,title:'Student',xp:300},
@@ -421,14 +492,63 @@ function loadData(){
     const s=localStorage.getItem('discipline-v3');
     if(s){return validateData(JSON.parse(s));}
   }catch(e){}
-  return{tests:{},xp:0,daysActive:new Set(),perfectDays:0,startDate:getToday()};
+  return{tests:{},xp:0,daysActive:new Set(),perfectDays:0,startDate:getToday(),habits:[]};
 }
 function saveData(){
   localStorage.setItem('discipline-v3',JSON.stringify({...data,daysActive:Array.from(data.daysActive)}));
   localStorage.setItem('lastBackupDate', getToday());
   saveBackup(); // Also backup to IndexedDB
 }
-let data=loadData(),currentTest=null,resetTarget=null;
+let data=loadData(),currentTest=null,resetTarget=null,currentHabit=null;
+if(!data.habits) data.habits = [];
+
+// Habit management
+function showAddHabitModal(){
+  document.getElementById('habitName').value='';
+  document.getElementById('habitCategory').value='shugyo';
+  document.getElementById('habitDays').value='100';
+  document.getElementById('addHabitModal').classList.add('active');
+}
+
+function addHabit(){
+  const name=document.getElementById('habitName').value.trim();
+  const category=document.getElementById('habitCategory').value;
+  const target=Math.max(1,Math.min(365,Number(document.getElementById('habitDays').value)||100));
+  if(!name){showToast('Enter habit name');return;}
+  const id='habit_'+Date.now();
+  data.habits.push({id,name,category,target,streak:0,longestStreak:0,lastChecked:null,history:[],notes:{}});
+  saveData();
+  closeModal('addHabitModal');
+  render();
+  showToast('Habit added!');
+}
+
+function deleteHabit(id){
+  if(!confirm('Delete this habit?'))return;
+  data.habits=data.habits.filter(h=>h.id!==id);
+  saveData();
+  render();
+  showToast('Habit deleted');
+}
+
+function getHabitData(id){return data.habits.find(h=>h.id===id);}
+
+function showHabitCheckIn(id){
+  currentHabit=id;
+  const h=getHabitData(id);
+  const cat=TESTS.find(t=>t.id===h.category);
+  document.getElementById('checkInTitle').textContent=`${cat.emoji} ${h.name}`;
+  document.getElementById('checkInDesc').textContent=`Category: ${cat.name}`;
+  document.getElementById('checkInNote').value='';
+  document.getElementById('checkInModal').classList.add('active');
+}
+
+function showInfoModal(testId){
+  const test=TESTS.find(t=>t.id===testId);
+  document.getElementById('infoTitle').textContent=`${test.emoji} ${test.name} (${test.jp})`;
+  document.getElementById('infoText').textContent=test.info;
+  document.getElementById('infoModal').classList.add('active');
+}
 
 function getTestData(id){if(!data.tests[id])data.tests[id]={streak:0,longestStreak:0,lastChecked:null,history:[],notes:{}};return data.tests[id];}
 function isCheckedToday(id){return getTestData(id).lastChecked===getToday();}
@@ -442,7 +562,31 @@ document.querySelectorAll('.nav-item').forEach(item=>{item.addEventListener('cli
 
 function closeModal(id){document.getElementById(id).classList.remove('active');}
 function showCheckInModal(id){currentTest=id;const t=TESTS.find(x=>x.id===id);document.getElementById('checkInTitle').textContent=`${t.emoji} ${t.name}`;document.getElementById('checkInDesc').textContent=t.desc;document.getElementById('checkInNote').value='';document.getElementById('checkInModal').classList.add('active');}
-function confirmCheckIn(){const today=getToday(),t=getTestData(currentTest),note=document.getElementById('checkInNote').value.trim();if(t.lastChecked===getYesterday())t.streak++;else if(t.lastChecked!==today)t.streak=1;t.lastChecked=today;if(!t.history.includes(today))t.history.push(today);if(note)t.notes[today]=note;if(t.streak>t.longestStreak)t.longestStreak=t.streak;data.daysActive.add(today);const allDone=TESTS.every(x=>isCheckedToday(x.id));if(allDone&&data.perfectDayToday!==today){data.perfectDays=(data.perfectDays||0)+1;data.perfectDayToday=today;addXp(25);showToast('⭐ Perfect Day! +25 XP');}else{addXp(10);showToast(`✓ ${TESTS.find(x=>x.id===currentTest).name} +10 XP`);}saveData();closeModal('checkInModal');render();}
+function confirmCheckIn(){
+  const today=getToday(),note=document.getElementById('checkInNote').value.trim();
+  let t, name;
+  if(currentHabit){
+    t=getHabitData(currentHabit);
+    name=t.name;
+  }else{
+    t=getTestData(currentTest);
+    name=TESTS.find(x=>x.id===currentTest).name;
+  }
+  if(t.lastChecked===getYesterday())t.streak++;
+  else if(t.lastChecked!==today)t.streak=1;
+  t.lastChecked=today;
+  if(!t.history.includes(today))t.history.push(today);
+  if(note)t.notes[today]=note;
+  if(t.streak>t.longestStreak)t.longestStreak=t.streak;
+  data.daysActive.add(today);
+  if(!currentHabit){
+    const allDone=TESTS.every(x=>isCheckedToday(x.id));
+    if(allDone&&data.perfectDayToday!==today){data.perfectDays=(data.perfectDays||0)+1;data.perfectDayToday=today;addXp(25);showToast('⭐ Perfect Day! +25 XP');}
+    else{addXp(10);showToast(`✓ ${name} +10 XP`);}
+  }else{addXp(10);showToast(`✓ ${name} +10 XP`);}
+  currentHabit=null;
+  saveData();closeModal('checkInModal');render();
+}
 function showMissedModal(id){currentTest=id;const t=TESTS.find(x=>x.id===id),td=getTestData(id);document.getElementById('missedText').textContent=`${t.name}: ${td.streak}-day streak broken. Reset or pay 5 XP to continue?`;document.getElementById('missedModal').classList.add('active');}
 function resetStreak(){getTestData(currentTest).streak=0;getTestData(currentTest).lastChecked=null;saveData();closeModal('missedModal');render();showToast('Streak reset');}
 function continueStreak(){if(data.xp<5){showToast('Not enough XP!');return;}getTestData(currentTest).lastChecked=getYesterday();addXp(-5);closeModal('missedModal');render();showToast('Streak saved! -5 XP');}
@@ -474,7 +618,40 @@ function render(){
   document.getElementById('statStreak').textContent=maxS;
   document.getElementById('statToday').textContent=`${todayC}/6`;
   document.getElementById('statBest').textContent=data.perfectDays||0;
-  document.getElementById('testsContainer').innerHTML=TESTS.map(test=>{const t=getTestData(test.id),checked=isCheckedToday(test.id),missed=isMissed(test.id),pct=(t.streak/test.target)*100,done=t.streak>=test.target,note=t.notes[getToday()];return`<div class="test-card ${missed?'missed':''}"><div class="test-top"><div class="test-info"><h3>${test.emoji} ${test.name} <span class="jp">${test.jp}</span></h3><p class="desc">${test.desc}</p>${note?`<p class="note">"${esc(note)}"</p>`:''}</div>${createProgressCircle(pct,done?'✓':t.streak,done)}</div><div class="test-bottom"><div class="streak ${t.streak>0?'active':''}">🔥 ${esc(t.streak)}/${test.target}</div><div class="btn-group"><button class="btn btn-secondary" onclick="showResetTestModal('${test.id}')">↺</button>${missed?`<button class="btn btn-primary" style="background:var(--warning)" onclick="showMissedModal('${test.id}')">Fix</button>`:`<button class="btn btn-primary ${checked?'done':''}" onclick="${checked?'':`showCheckInModal('${test.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>`}</div></div></div>`;}).join('');
+  // Render custom habits
+  const habits = data.habits || [];
+  if(habits.length > 0){
+    document.getElementById('habitsContainer').innerHTML = habits.map(h => {
+      const cat = TESTS.find(t => t.id === h.category);
+      const checked = h.lastChecked === getToday();
+      const missed = h.lastChecked && h.streak > 0 && h.lastChecked !== getToday() && h.lastChecked !== getYesterday();
+      const pct = (h.streak / h.target) * 100;
+      const done = h.streak >= h.target;
+      const note = h.notes?.[getToday()];
+      return `<div class="habit-card ${missed?'missed':''}">
+        <div class="category">${cat.emoji} ${cat.name}</div>
+        <div class="test-top">
+          <div class="test-info">
+            <h3>${esc(h.name)}</h3>
+            ${note?`<p class="note">"${esc(note)}"</p>`:''}
+          </div>
+          ${createProgressCircle(pct,done?'✓':h.streak,done)}
+        </div>
+        <div class="test-bottom">
+          <div class="streak ${h.streak>0?'active':''}">🔥 ${esc(h.streak)}/${h.target}</div>
+          <div class="btn-group">
+            <button class="delete-habit" onclick="deleteHabit('${h.id}')">🗑</button>
+            <button class="btn btn-primary ${checked?'done':''}" onclick="${checked?'':`showHabitCheckIn('${h.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    document.getElementById('habitsContainer').innerHTML = '';
+  }
+
+  // Render tests with info button
+  document.getElementById('testsContainer').innerHTML=TESTS.map(test=>{const t=getTestData(test.id),checked=isCheckedToday(test.id),missed=isMissed(test.id),pct=(t.streak/test.target)*100,done=t.streak>=test.target,note=t.notes[getToday()];return`<div class="test-card ${missed?'missed':''}"><div class="test-top"><div class="test-info"><h3>${test.emoji} ${test.name} <span class="jp">${test.jp}</span> <button class="info-btn" onclick="showInfoModal('${test.id}')">ℹ️</button></h3><p class="desc">${test.desc}</p>${note?`<p class="note">"${esc(note)}"</p>`:''}</div>${createProgressCircle(pct,done?'✓':t.streak,done)}</div><div class="test-bottom"><div class="streak ${t.streak>0?'active':''}">🔥 ${esc(t.streak)}/${test.target}</div><div class="btn-group"><button class="btn btn-secondary" onclick="showResetTestModal('${test.id}')">↺</button>${missed?`<button class="btn btn-primary" style="background:var(--warning)" onclick="showMissedModal('${test.id}')">Fix</button>`:`<button class="btn btn-primary ${checked?'done':''}" onclick="${checked?'':`showCheckInModal('${test.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>`}</div></div></div>`;}).join('');
 }
 
 function renderHistory(){const all=new Set();TESTS.forEach(t=>getTestData(t.id).history.forEach(d=>all.add(d)));const sorted=Array.from(all).sort().reverse().slice(0,30);if(!sorted.length){document.getElementById('historyList').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:40px;">No history yet.</p>';return;}document.getElementById('historyList').innerHTML=sorted.map(date=>{const d=new Date(date+'T12:00:00'),cnt=TESTS.filter(t=>getTestData(t.id).history.includes(date)).length;return`<div class="history-item"><span class="history-date">${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span class="history-count">${cnt}/6</span></div>`;}).join('');}
