@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="六つの試練">
+  <meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23c4a77d' width='100' height='100' rx='20'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='white'>六</text></svg>">
+  <title>六つの試練 — Discipline Tracker</title>
+  <style>
+    :root {
+      --bg: #faf9f7;
+      --bg-card: #ffffff;
+      --text: #2d2d2d;
+      --text-muted: #6b6b6b;
+      --accent: #c4a77d;
+      --accent-dark: #8b7355;
+      --success: #7dad7d;
+      --border: #e8e6e3;
+      --shadow: rgba(0,0,0,0.04);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a1a;
+        --bg-card: #242424;
+        --text: #e8e6e3;
+        --text-muted: #9a9a9a;
+        --accent: #c4a77d;
+        --accent-dark: #d4b78d;
+        --success: #7dad7d;
+        --border: #333;
+        --shadow: rgba(0,0,0,0.2);
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      padding: 16px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+    .container { max-width: 500px; margin: 0 auto; }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    header p {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+    .date-display {
+      font-size: 0.8rem;
+      color: var(--accent-dark);
+      margin-top: 10px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+    .stat-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+    }
+    .tab {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .tests-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .test-card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 18px;
+      border: 1px solid var(--border);
+      transition: transform 0.15s;
+    }
+    .test-card:active {
+      transform: scale(0.98);
+    }
+    .test-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .test-info h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .test-info .japanese {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 400;
+    }
+    .test-info .description {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .progress-ring {
+      width: 54px;
+      height: 54px;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .progress-ring svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+    .progress-ring circle {
+      fill: none;
+      stroke-width: 4;
+    }
+    .progress-ring .bg { stroke: var(--border); }
+    .progress-ring .progress {
+      stroke: var(--accent);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s ease;
+    }
+    .progress-ring.complete .progress { stroke: var(--success); }
+    .progress-ring .value {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .test-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .streak-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .streak-info.active { color: var(--success); font-weight: 500; }
+    .streak-info .flame { font-size: 1rem; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+    .btn-primary.checked {
+      background: var(--success);
+    }
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text-muted);
+    }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--bg-card);
+      border-radius: 20px;
+      padding: 28px 24px;
+      max-width: 320px;
+      width: 100%;
+      text-align: center;
+    }
+    .modal h3 {
+      font-size: 1.2rem;
+      margin-bottom: 12px;
+    }
+    .modal p {
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      line-height: 1.5;
+      font-size: 0.9rem;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .modal-actions .btn { flex: 1; }
+
+    .history-view {
+      display: none;
+    }
+    .history-view.active {
+      display: block;
+    }
+    .history-month {
+      margin-bottom: 24px;
+    }
+    .history-month h4 {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+    .calendar-day {
+      aspect-ratio: 1;
+      border-radius: 6px;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+    .calendar-day.checked {
+      background: var(--accent);
+      color: white;
+    }
+    .calendar-day.today {
+      border: 2px solid var(--accent-dark);
+    }
+
+    .quote-section {
+      text-align: center;
+      padding: 24px 16px;
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+    .quote-section p {
+      font-size: 0.9rem;
+      font-style: italic;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .quote-section .source {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-style: normal;
+    }
+
+    .settings-section {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+    }
+    .settings-label {
+      font-size: 0.85rem;
+    }
+    .export-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    @media (max-width: 380px) {
+      .stat-value { font-size: 1.3rem; }
+      .test-card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>六つの試練</h1>
+      <p>Six Tests of Self-Discipline</p>
+      <div class="date-display" id="dateDisplay"></div>
+    </header>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" id="totalDays">0</div>
+        <div class="stat-label">Days Active</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="longestStreak">0</div>
+        <div class="stat-label">Best Streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="todayComplete">0/6</div>
+        <div class="stat-label">Today</div>
+      </div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-view="today">Today</button>
+      <button class="tab" data-view="all">All Tests</button>
+      <button class="tab" data-view="history">History</button>
+    </div>
+
+    <div id="todayView">
+      <div class="tests-list" id="testsGrid"></div>
+    </div>
+
+    <div id="historyView" class="history-view">
+      <div id="historyContent"></div>
+    </div>
+
+    <div class="quote-section" id="quoteSection">
+      <p id="quoteText">"Discipline is not about punishment. It is about becoming a slightly better version of yourself every single day."</p>
+      <div class="source">— The Path of Kaizen</div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-row">
+        <span class="settings-label">Export your data</span>
+        <button class="export-btn" onclick="exportData()">Export JSON</button>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">Reset all progress</span>
+        <button class="export-btn" style="color: #c0392b;" onclick="showFullResetModal()">Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="resetModal">
+    <div class="modal">
+      <h3 id="modalTitle">Reset Progress?</h3>
+      <p id="modalText">This will reset all your progress for this test. Your streak will return to Day 1.</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="confirmReset">Reset</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const TESTS = [
+  {
+    id: 'shugyo',
+    name: 'Shugyo',
+    japanese: '修行',
+    target: 100,
+    description: 'Practice one positive habit every day for 100 days.',
+    emoji: '🎯'
+  },
+  {
+    id: 'ganbaru',
+    name: 'Ganbaru',
+    japanese: '頑張る',
+    target: 30,
+    description: 'Continue working even when motivation fades.',
+    emoji: '💪'
+  },
+  {
+    id: 'seiza',
+    name: 'Seiza',
+    japanese: '正座',
+    target: 30,
+    description: 'Sit quietly for 5 minutes focusing on breath.',
+    emoji: '🧘'
+  },
+  {
+    id: 'harahachibu',
+    name: 'Hara Hachi Bu',
+    japanese: '腹八分',
+    target: 30,
+    description: 'Stop eating at 80% full. Mindful eating.',
+    emoji: '🍵'
+  },
+  {
+    id: 'shokunin',
+    name: 'Shokunin',
+    japanese: '職人',
+    target: 30,
+    description: 'Complete one task with full attention and care.',
+    emoji: '🔨'
+  },
+  {
+    id: 'gaman',
+    name: 'Gaman',
+    japanese: '我慢',
+    target: 30,
+    description: 'Pause before reacting. Handle difficulties calmly.',
+    emoji: '🌊'
+  }
+];
+
+const QUOTES = [
+  { text: "Discipline is not about punishment. It is about becoming a slightly better version of yourself every single day.", source: "The Path of Kaizen" },
+  { text: "Fall seven times, stand up eight.", source: "Japanese Proverb" },
+  { text: "The bamboo that bends is stronger than the oak that resists.", source: "Japanese Proverb" },
+  { text: "Vision without action is a daydream. Action without vision is a nightmare.", source: "Japanese Proverb" },
+  { text: "One kind word can warm three winter months.", source: "Japanese Proverb" },
+  { text: "Beginning is easy, continuing is hard.", source: "Japanese Proverb" }
+];
+
+function getToday() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem('discipline-tracker-v2');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      parsed.totalDaysActive = new Set(parsed.totalDaysActive || []);
+      return parsed;
+    }
+  } catch (e) { console.log('Load error', e); }
+  return {
+    tests: {},
+    startDate: getToday(),
+    totalDaysActive: new Set()
+  };
+}
+
+function saveData(data) {
+  try {
+    const toSave = {
+      ...data,
+      totalDaysActive: Array.from(data.totalDaysActive || [])
+    };
+    localStorage.setItem('discipline-tracker-v2', JSON.stringify(toSave));
+  } catch (e) { console.log('Save error', e); }
+}
+
+let data = loadData();
+let currentView = 'today';
+let pendingReset = null;
+let isFullReset = false;
+
+function getTestData(testId) {
+  if (!data.tests[testId]) {
+    data.tests[testId] = {
+      streak: 0,
+      longestStreak: 0,
+      lastChecked: null,
+      history: []
+    };
+  }
+  return data.tests[testId];
+}
+
+function isCheckedToday(testId) {
+  const test = getTestData(testId);
+  return test.lastChecked === getToday();
+}
+
+function checkIn(testId) {
+  const today = getToday();
+  const test = getTestData(testId);
+
+  if (test.lastChecked === today) return;
+
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+  if (test.lastChecked === yesterdayStr) {
+    test.streak++;
+  } else {
+    test.streak = 1;
+  }
+
+  test.lastChecked = today;
+  if (!test.history.includes(today)) {
+    test.history.push(today);
+  }
+  if (test.streak > test.longestStreak) {
+    test.longestStreak = test.streak;
+  }
+
+  data.totalDaysActive.add(today);
+  saveData(data);
+  render();
+
+  // Haptic feedback if available
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+
+function resetTest(testId) {
+  data.tests[testId] = {
+    streak: 0,
+    longestStreak: 0,
+    lastChecked: null,
+    history: []
+  };
+  saveData(data);
+  render();
+}
+
+function resetAll() {
+  data = {
+    tests: {},
+    startDate: getToday(),
+    totalDaysActive: new Set()
+  };
+  saveData(data);
+  render();
+}
+
+function showResetModal(testId) {
+  pendingReset = testId;
+  isFullReset = false;
+  document.getElementById('modalTitle').textContent = 'Reset Progress?';
+  document.getElementById('modalText').textContent = 'This will reset all your progress for this test.';
+  document.getElementById('resetModal').classList.add('active');
+}
+
+function showFullResetModal() {
+  pendingReset = null;
+  isFullReset = true;
+  document.getElementById('modalTitle').textContent = 'Reset Everything?';
+  document.getElementById('modalText').textContent = 'This will delete ALL your progress for all tests. This cannot be undone.';
+  document.getElementById('resetModal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('resetModal').classList.remove('active');
+  pendingReset = null;
+  isFullReset = false;
+}
+
+document.getElementById('confirmReset').addEventListener('click', () => {
+  if (isFullReset) {
+    resetAll();
+  } else if (pendingReset) {
+    resetTest(pendingReset);
+  }
+  closeModal();
+});
+
+// Tab switching
+document.getElementById('tabs').addEventListener('click', (e) => {
+  if (e.target.classList.contains('tab')) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    e.target.classList.add('active');
+    currentView = e.target.dataset.view;
+    render();
+  }
+});
+
+function createProgressRing(progress, label, complete = false) {
+  const circumference = 2 * Math.PI * 22;
+  const offset = circumference - (Math.min(100, progress) / 100) * circumference;
+  return `
+    <div class="progress-ring ${complete ? 'complete' : ''}">
+      <svg viewBox="0 0 50 50">
+        <circle class="bg" cx="25" cy="25" r="22"/>
+        <circle class="progress" cx="25" cy="25" r="22"
+          stroke-dasharray="${circumference}"
+          stroke-dashoffset="${offset}"/>
+      </svg>
+      <span class="value">${label}</span>
+    </div>
+  `;
+}
+
+function renderHistory() {
+  const historyContent = document.getElementById('historyContent');
+  const allDates = new Set();
+
+  TESTS.forEach(t => {
+    const test = getTestData(t.id);
+    test.history.forEach(d => allDates.add(d));
+  });
+
+  const sortedDates = Array.from(allDates).sort().reverse();
+  if (sortedDates.length === 0) {
+    historyContent.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:40px 0;">No history yet. Start checking in!</p>';
+    return;
+  }
+
+  // Group by month
+  const months = {};
+  sortedDates.forEach(d => {
+    const monthKey = d.substring(0, 7);
+    if (!months[monthKey]) months[monthKey] = [];
+    months[monthKey].push(d);
+  });
+
+  let html = '';
+  Object.entries(months).slice(0, 3).forEach(([monthKey, dates]) => {
+    const monthDate = new Date(monthKey + '-01');
+    const monthName = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+    html += `<div class="history-month"><h4>${monthName}</h4>`;
+    html += '<div style="display:flex;flex-direction:column;gap:8px;">';
+
+    dates.forEach(d => {
+      const dateObj = new Date(d + 'T12:00:00');
+      const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
+      const testsCompleted = TESTS.filter(t => getTestData(t.id).history.includes(d)).length;
+
+      html += `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+        <span style="font-size:0.85rem;">${dayName}</span>
+        <span style="font-size:0.85rem;color:var(--accent);">${testsCompleted}/6 completed</span>
+      </div>`;
+    });
+
+    html += '</div></div>';
+  });
+
+  historyContent.innerHTML = html;
+}
+
+function render() {
+  // Update date
+  const now = new Date();
+  const options = { weekday: 'short', month: 'short', day: 'numeric' };
+  document.getElementById('dateDisplay').textContent = now.toLocaleDateString('en-US', options);
+
+  // Update stats
+  document.getElementById('totalDays').textContent = data.totalDaysActive.size;
+
+  let maxStreak = 0;
+  let todayCount = 0;
+  TESTS.forEach(t => {
+    const testData = getTestData(t.id);
+    if (testData.longestStreak > maxStreak) maxStreak = testData.longestStreak;
+    if (isCheckedToday(t.id)) todayCount++;
+  });
+  document.getElementById('longestStreak').textContent = maxStreak;
+  document.getElementById('todayComplete').textContent = `${todayCount}/6`;
+
+  // Show/hide views
+  document.getElementById('todayView').style.display = currentView !== 'history' ? 'block' : 'none';
+  document.getElementById('historyView').classList.toggle('active', currentView === 'history');
+  document.getElementById('quoteSection').style.display = currentView === 'today' ? 'block' : 'none';
+
+  if (currentView === 'history') {
+    renderHistory();
+    return;
+  }
+
+  // Filter tests based on view
+  let testsToShow = TESTS;
+  if (currentView === 'today') {
+    testsToShow = TESTS.filter(t => !isCheckedToday(t.id));
+    if (testsToShow.length === 0) {
+      document.getElementById('testsGrid').innerHTML = `
+        <div style="text-align:center;padding:40px 20px;">
+          <div style="font-size:3rem;margin-bottom:16px;">✨</div>
+          <h3 style="font-size:1.1rem;margin-bottom:8px;">All done for today!</h3>
+          <p style="color:var(--text-muted);font-size:0.9rem;">You've completed all 6 tests. See you tomorrow.</p>
+        </div>
+      `;
+      return;
+    }
+  }
+
+  // Render test cards
+  const grid = document.getElementById('testsGrid');
+  grid.innerHTML = testsToShow.map(test => {
+    const testData = getTestData(test.id);
+    const checked = isCheckedToday(test.id);
+    const progress = (testData.streak / test.target) * 100;
+    const complete = testData.streak >= test.target;
+    const progressLabel = complete ? '✓' : testData.streak.toString();
+
+    return `
+      <div class="test-card">
+        <div class="test-header">
+          <div class="test-info">
+            <h3>${test.emoji} ${test.name} <span class="japanese">${test.japanese}</span></h3>
+            <p class="description">${test.description}</p>
+          </div>
+          ${createProgressRing(progress, progressLabel, complete)}
+        </div>
+        <div class="test-footer">
+          <div class="streak-info ${testData.streak > 0 ? 'active' : ''}">
+            <span class="flame">🔥</span>
+            <span>${testData.streak}/${test.target} days</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="showResetModal('${test.id}')">↺</button>
+            <button class="btn btn-primary ${checked ? 'checked' : ''}"
+              onclick="${checked ? '' : `checkIn('${test.id}')`}"
+              ${checked ? 'disabled' : ''}>
+              ${checked ? '✓ Done' : 'Check In'}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Random quote
+  const quote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+  document.getElementById('quoteText').textContent = `"${quote.text}"`;
+  document.querySelector('.quote-section .source').textContent = `— ${quote.source}`;
+}
+
+function exportData() {
+  const exportObj = {
+    exported: new Date().toISOString(),
+    data: {
+      ...data,
+      totalDaysActive: Array.from(data.totalDaysActive)
+    }
+  };
+  const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `discipline-tracker-${getToday()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// Initial render
+render();
+
+// Auto-refresh at midnight
+function checkMidnight() {
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+  const msUntilMidnight = tomorrow - now;
+
+  setTimeout(() => {
+    render();
+    checkMidnight();
+  }, msUntilMidnight + 1000);
+}
+checkMidnight();
+</script>
+</body>
+</html>
