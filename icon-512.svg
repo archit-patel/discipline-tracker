@@ -7,7 +7,6 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="90" fill="url(#glass)"/>
-  <rect x="8" y="8" width="496" height="496" rx="86" fill="none" stroke="#d4a5b9" stroke-width="7"/>
   <text x="256" y="280" font-size="240" text-anchor="middle" fill="#d4a5b9" font-family="system-ui">六</text>
   <text x="256" y="420" font-size="56" text-anchor="middle" fill="#d4a5b9" font-family="system-ui" font-weight="300" letter-spacing="8">DISCIPLINE</text>
 </svg>
