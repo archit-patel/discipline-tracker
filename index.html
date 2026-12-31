@@ -449,14 +449,81 @@ const TESTS = [
     info:'Gaman (我慢) means "enduring with patience and dignity" — responding to difficulty with composure.\n\nFrequency: Whenever triggered or frustrated\nPractice: At least one moment daily\n\nExample: "Someone cut me off in traffic. Instead of honking or getting angry, I took a breath and let it go. What can I control? My reaction."\n\nThis is NOT suppression — it is choosing wisdom over impulse.' }
 ];
 const ACHIEVEMENTS = [
+  // Getting Started
   {id:'first',icon:'🌱',title:'First Step',desc:'Complete first check-in',check:d=>Object.values(d.tests).some(t=>t.history.length>0)},
-  {id:'week',icon:'📅',title:'One Week',desc:'7-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=7)},
-  {id:'allsix',icon:'⭐',title:'Perfect Day',desc:'All 6 in one day',check:d=>d.perfectDays>0},
-  {id:'month',icon:'🏆',title:'Monthly Master',desc:'30-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=30)},
-  {id:'century',icon:'💯',title:'Century',desc:'100-day Shugyo',check:d=>(d.tests.shugyo?.streak||0)>=100},
-  {id:'50days',icon:'🔥',title:'Rising Flame',desc:'50 total days',check:d=>d.daysActive.size>=50},
-  {id:'100days',icon:'💎',title:'Diamond Mind',desc:'100 total days',check:d=>d.daysActive.size>=100},
-  {id:'tenperfect',icon:'🎖️',title:'Dedicated',desc:'10 perfect days',check:d=>d.perfectDays>=10}
+  {id:'allsix',icon:'⭐',title:'Perfect Day',desc:'All 6 tests in one day',check:d=>d.perfectDays>0},
+  {id:'firsthabit',icon:'✨',title:'Custom Path',desc:'Add first custom habit',check:d=>(d.habits||[]).length>0},
+
+  // Streak Milestones (Any Test)
+  {id:'streak3',icon:'🔥',title:'Spark',desc:'3-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=3)},
+  {id:'streak7',icon:'📅',title:'One Week',desc:'7-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=7)},
+  {id:'streak14',icon:'🗓️',title:'Two Weeks',desc:'14-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=14)},
+  {id:'streak21',icon:'🧠',title:'Habit Forming',desc:'21-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=21)},
+  {id:'streak30',icon:'🏆',title:'Monthly Master',desc:'30-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=30)},
+  {id:'streak50',icon:'⚡',title:'Halfway There',desc:'50-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=50)},
+  {id:'streak66',icon:'🔄',title:'Automatic',desc:'66-day streak (habit locked)',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=66)},
+  {id:'streak100',icon:'💯',title:'Century',desc:'100-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=100)},
+
+  // Total Days Active
+  {id:'days7',icon:'🌿',title:'Week Active',desc:'7 total days',check:d=>d.daysActive.size>=7},
+  {id:'days14',icon:'🌲',title:'Fortnight',desc:'14 total days',check:d=>d.daysActive.size>=14},
+  {id:'days30',icon:'🌳',title:'Month Strong',desc:'30 total days',check:d=>d.daysActive.size>=30},
+  {id:'days50',icon:'🔥',title:'Rising Flame',desc:'50 total days',check:d=>d.daysActive.size>=50},
+  {id:'days100',icon:'💎',title:'Diamond Mind',desc:'100 total days',check:d=>d.daysActive.size>=100},
+  {id:'days200',icon:'👑',title:'Royalty',desc:'200 total days',check:d=>d.daysActive.size>=200},
+  {id:'days365',icon:'🎊',title:'Year Strong',desc:'365 total days',check:d=>d.daysActive.size>=365},
+
+  // Perfect Days
+  {id:'perfect3',icon:'🌟',title:'Triple Star',desc:'3 perfect days',check:d=>d.perfectDays>=3},
+  {id:'perfect7',icon:'💫',title:'Lucky Seven',desc:'7 perfect days',check:d=>d.perfectDays>=7},
+  {id:'perfect10',icon:'🎖️',title:'Dedicated',desc:'10 perfect days',check:d=>d.perfectDays>=10},
+  {id:'perfect21',icon:'🏅',title:'Three Weeks Perfect',desc:'21 perfect days',check:d=>d.perfectDays>=21},
+  {id:'perfect30',icon:'🥇',title:'Perfect Month',desc:'30 perfect days',check:d=>d.perfectDays>=30},
+  {id:'perfect50',icon:'🌈',title:'Harmony',desc:'50 perfect days',check:d=>d.perfectDays>=50},
+  {id:'perfect100',icon:'🦋',title:'Transformation',desc:'100 perfect days',check:d=>d.perfectDays>=100},
+
+  // Shugyo Specific (100-day consistency)
+  {id:'shugyo7',icon:'🎯',title:'Shugyo Week',desc:'7-day Shugyo streak',check:d=>(d.tests.shugyo?.longestStreak||0)>=7},
+  {id:'shugyo30',icon:'🎯',title:'Shugyo Month',desc:'30-day Shugyo streak',check:d=>(d.tests.shugyo?.longestStreak||0)>=30},
+  {id:'shugyo50',icon:'🎯',title:'Shugyo Halfway',desc:'50-day Shugyo streak',check:d=>(d.tests.shugyo?.longestStreak||0)>=50},
+  {id:'shugyo100',icon:'🏯',title:'Shugyo Master',desc:'100-day Shugyo complete',check:d=>(d.tests.shugyo?.longestStreak||0)>=100},
+
+  // Ganbaru Specific (Perseverance)
+  {id:'ganbaru7',icon:'💪',title:'Ganbaru Week',desc:'7-day Ganbaru streak',check:d=>(d.tests.ganbaru?.longestStreak||0)>=7},
+  {id:'ganbaru30',icon:'🦾',title:'Ganbaru Master',desc:'30-day Ganbaru streak',check:d=>(d.tests.ganbaru?.longestStreak||0)>=30},
+
+  // Seiza Specific (Stillness)
+  {id:'seiza7',icon:'🧘',title:'Seiza Week',desc:'7-day Seiza streak',check:d=>(d.tests.seiza?.longestStreak||0)>=7},
+  {id:'seiza30',icon:'🪷',title:'Seiza Master',desc:'30-day Seiza streak',check:d=>(d.tests.seiza?.longestStreak||0)>=30},
+
+  // Hara Hachi Bu Specific (Mindful eating)
+  {id:'hara7',icon:'🍵',title:'Mindful Week',desc:'7-day Hara Hachi Bu',check:d=>(d.tests.harahachibu?.longestStreak||0)>=7},
+  {id:'hara30',icon:'🥢',title:'Hara Hachi Bu Master',desc:'30-day mindful eating',check:d=>(d.tests.harahachibu?.longestStreak||0)>=30},
+
+  // Shokunin Specific (Craftsmanship)
+  {id:'shokunin7',icon:'🔨',title:'Craftsman Week',desc:'7-day Shokunin streak',check:d=>(d.tests.shokunin?.longestStreak||0)>=7},
+  {id:'shokunin30',icon:'⚒️',title:'Shokunin Master',desc:'30-day craftsmanship',check:d=>(d.tests.shokunin?.longestStreak||0)>=30},
+
+  // Gaman Specific (Patience)
+  {id:'gaman7',icon:'🌊',title:'Calm Week',desc:'7-day Gaman streak',check:d=>(d.tests.gaman?.longestStreak||0)>=7},
+  {id:'gaman30',icon:'🏔️',title:'Gaman Master',desc:'30-day patience',check:d=>(d.tests.gaman?.longestStreak||0)>=30},
+
+  // Multi-Test Achievements
+  {id:'dual7',icon:'⚔️',title:'Dual Path',desc:'2 tests with 7-day streaks',check:d=>Object.values(d.tests).filter(t=>t.longestStreak>=7).length>=2},
+  {id:'triple7',icon:'🔱',title:'Triple Path',desc:'3 tests with 7-day streaks',check:d=>Object.values(d.tests).filter(t=>t.longestStreak>=7).length>=3},
+  {id:'all7',icon:'🌸',title:'Complete Harmony',desc:'All 6 tests with 7-day streaks',check:d=>Object.values(d.tests).filter(t=>t.longestStreak>=7).length>=6},
+  {id:'all30',icon:'🐉',title:'Dragon Spirit',desc:'All 6 tests with 30-day streaks',check:d=>Object.values(d.tests).filter(t=>t.longestStreak>=30).length>=6},
+
+  // Habit Achievements
+  {id:'habits3',icon:'📝',title:'Multi-Tracker',desc:'3 custom habits',check:d=>(d.habits||[]).length>=3},
+  {id:'habits5',icon:'📋',title:'Habit Builder',desc:'5 custom habits',check:d=>(d.habits||[]).length>=5},
+  {id:'habitstreak7',icon:'🌟',title:'Custom Streak',desc:'7-day custom habit streak',check:d=>(d.habits||[]).some(h=>h.longestStreak>=7)},
+  {id:'habitstreak30',icon:'💫',title:'Custom Master',desc:'30-day custom habit streak',check:d=>(d.habits||[]).some(h=>h.longestStreak>=30)},
+
+  // Special Achievements
+  {id:'comeback',icon:'🔄',title:'Comeback',desc:'Resume after missed day',check:d=>Object.values(d.tests).some(t=>t.history.length>t.longestStreak)},
+  {id:'earlybird',icon:'🌅',title:'Journey Begins',desc:'Start your discipline journey',check:d=>d.startDate!=null},
+  {id:'balanced',icon:'☯️',title:'Balance',desc:'Check in all 6 on same day',check:d=>{const today=new Date().toISOString().split('T')[0];return Object.values(d.tests).every(t=>t.lastChecked===today);}}
 ];
 
 const getToday=()=>new Date().toISOString().split('T')[0];
