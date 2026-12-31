@@ -117,6 +117,8 @@
     .category-header .jp { font-size: 0.7rem; color: var(--text-muted); }
     .category-header .badge { font-size: 0.55rem; background: var(--success); color: white; padding: 2px 5px; border-radius: 3px; }
     .category-header .count { font-size: 0.65rem; color: var(--text-muted); }
+    .category-header .header-right { display: flex; align-items: center; gap: 8px; }
+    .category-header .chevron { font-size: 1.2rem; color: var(--accent); font-weight: 300; }
     .category-content { padding: 0; }
     .category-item { padding: 8px 12px; border-bottom: 1px solid var(--border); }
     .category-item:last-child { border-bottom: none; }
@@ -763,8 +765,8 @@ function render(){
 
     return `<div class="category-block">
       <div class="category-header" onclick="showInfoModal('${test.id}')">
-        <h3>${test.name} <span class="jp">${test.jp}</span> ${done?'<span class="badge">✓ Mastered</span>':''} <button class="info-btn"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg></button></h3>
-        <span class="count">${habitCount>0?habitCount+' habit'+(habitCount>1?'s':''):''}</span>
+        <h3>${test.name} <span class="jp">${test.jp}</span> ${done?'<span class="badge">✓ Mastered</span>':''}</h3>
+        <div class="header-right"><span class="count">${habitCount>0?habitCount+' habit'+(habitCount>1?'s':''):''}</span><span class="chevron">›</span></div>
       </div>
       <div class="category-content">
         <div class="category-item foundation ${missed?'missed':''}">
