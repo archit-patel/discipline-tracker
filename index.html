@@ -523,11 +523,11 @@ const ACHIEVEMENTS = [
   // Special Achievements
   {id:'comeback',icon:'66',title:'Comeback',desc:'Resume after missed day',check:d=>Object.values(d.tests).some(t=>t.history.length>t.longestStreak)},
   {id:'earlybird',icon:'→',title:'Journey Begins',desc:'Start your discipline journey',check:d=>d.startDate!=null},
-  {id:'balanced',icon:'≡',title:'Balance',desc:'Check in all 6 on same day',check:d=>{const today=new Date().toISOString().split('T')[0];return Object.values(d.tests).every(t=>t.lastChecked===today);}}
+  {id:'balanced',icon:'≡',title:'Balance',desc:'Check in all 6 on same day',check:d=>{const today=getToday();return Object.values(d.tests).every(t=>t.lastChecked===today);}}
 ];
 
-const getToday=()=>new Date().toISOString().split('T')[0];
-const getYesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.toISOString().split('T')[0];};
+const getToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const getYesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 function loadData(){
   try{
     const s=localStorage.getItem('discipline-v3');
