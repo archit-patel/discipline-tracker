@@ -763,7 +763,7 @@ function render(){
 
     return `<div class="category-block">
       <div class="category-header" onclick="showInfoModal('${test.id}')">
-        <h3>${test.name} <span class="jp">${test.jp}</span> ${done?'<span class="badge">✓ Mastered</span>':''}</h3>
+        <h3>${test.name} <span class="jp">${test.jp}</span> ${done?'<span class="badge">✓ Mastered</span>':''} <button class="info-btn"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg></button></h3>
         <span class="count">${habitCount>0?habitCount+' habit'+(habitCount>1?'s':''):''}</span>
       </div>
       <div class="category-content">
