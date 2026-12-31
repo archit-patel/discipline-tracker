@@ -31,15 +31,15 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { height: 100%; background: var(--bg); }
     body { min-height: 100%; min-height: -webkit-fill-available; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); }
-        .page { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; padding: 16px; padding-top: 50px; padding-bottom: 70px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .page { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; padding: 16px; padding-top: 44px; padding-bottom: 60px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
     .page.active { display: block; }
-    .header { text-align: center; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg); position: fixed; top: 0; left: 0; right: 0; z-index: 50; }
+    .header { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg); position: fixed; top: 0; left: 0; right: 0; z-index: 50; }
     @supports (padding-top: env(safe-area-inset-top)) {
-      .page { padding-top: calc(50px + env(safe-area-inset-top)); padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
-      .header { padding-top: calc(12px + env(safe-area-inset-top)); }
+      .page { padding-top: calc(44px + env(safe-area-inset-top)); padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+      .header { height: calc(44px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
     }
-    .header h1 { font-size: 1.2rem; font-weight: 600; margin: 0; }
-    .header .subtitle { color: var(--text-muted); font-size: 0.7rem; margin-top: 2px; }
+    .header h1 { font-size: 1.1rem; font-weight: 600; margin: 0; flex: 1; text-align: center; }
+    .header .subtitle { color: var(--text-muted); font-size: 0.7rem; position: absolute; right: 16px; }
     .share-btn { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text); }
         .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     .stat-box { background: var(--bg-card); border-radius: 10px; padding: 10px 6px; text-align: center; border: 1px solid var(--border); }
