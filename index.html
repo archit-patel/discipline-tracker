@@ -164,7 +164,7 @@
       <textarea id="checkInNote" rows="2" placeholder="What did you do? (optional)"></textarea>
       <div class="modal-btns">
         <button class="btn btn-secondary" onclick="closeModal('checkInModal')">Cancel</button>
-        <button class="btn btn-primary" onclick="confirmCheckIn()">+10 XP</button>
+        <button class="btn btn-primary" onclick="confirmCheckIn()">Check In</button>
       </div>
     </div>
   </div>
@@ -211,12 +211,12 @@
       <input type="text" id="habitName" placeholder="e.g., Wake up at 6am">
       <label>Category (Which test does it fall under?)</label>
       <select id="habitCategory">
-        <option value="shugyo">🎯 Shugyo — Consistency</option>
-        <option value="ganbaru">💪 Ganbaru — Perseverance</option>
-        <option value="seiza">🧘 Seiza — Mental Stillness</option>
-        <option value="harahachibu">🍵 Hara Hachi Bu — Impulse Control</option>
-        <option value="shokunin">🔨 Shokunin — Craftsmanship</option>
-        <option value="gaman">🌊 Gaman — Emotional Resilience</option>
+        <option value="shugyo">Shugyo — Consistency</option>
+        <option value="ganbaru">Ganbaru — Perseverance</option>
+        <option value="seiza">Seiza — Mental Stillness</option>
+        <option value="harahachibu">Hara Hachi Bu — Impulse Control</option>
+        <option value="shokunin">Shokunin — Craftsmanship</option>
+        <option value="gaman">Gaman — Emotional Resilience</option>
       </select>
       <label>Target Days</label>
       <input type="number" id="habitDays" value="100" min="1" max="365">
@@ -578,7 +578,7 @@ function showHabitCheckIn(id){
   currentHabit=id;
   const h=getHabitData(id);
   const cat=TESTS.find(t=>t.id===h.category);
-  document.getElementById('checkInTitle').textContent=`${cat.emoji} ${h.name}`;
+  document.getElementById('checkInTitle').textContent=h.name;
   document.getElementById('checkInDesc').textContent=`Category: ${cat.name}`;
   document.getElementById('checkInNote').value='';
   document.getElementById('checkInModal').classList.add('active');
@@ -586,7 +586,7 @@ function showHabitCheckIn(id){
 
 function showInfoModal(testId){
   const test=TESTS.find(t=>t.id===testId);
-  document.getElementById('infoTitle').textContent=`${test.emoji} ${test.name} (${test.jp})`;
+  document.getElementById('infoTitle').textContent=`${test.name} (${test.jp})`;
   document.getElementById('infoText').textContent=test.info;
   document.getElementById('infoModal').classList.add('active');
 }
@@ -599,7 +599,7 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
 document.querySelectorAll('.nav-item').forEach(item=>{item.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));item.classList.add('active');document.getElementById(item.dataset.page).classList.add('active');if(item.dataset.page==='historyPage')renderHistory();if(item.dataset.page==='achievePage')renderAchievements();if(item.dataset.page==='settingsPage'){renderBackupsList();updateReminderBtn();}});});
 
 function closeModal(id){document.getElementById(id).classList.remove('active');}
-function showCheckInModal(id){currentTest=id;const t=TESTS.find(x=>x.id===id);document.getElementById('checkInTitle').textContent=`${t.emoji} ${t.name}`;document.getElementById('checkInDesc').textContent=t.desc;document.getElementById('checkInNote').value='';document.getElementById('checkInModal').classList.add('active');}
+function showCheckInModal(id){currentTest=id;const t=TESTS.find(x=>x.id===id);document.getElementById('checkInTitle').textContent=t.name;document.getElementById('checkInDesc').textContent=t.desc;document.getElementById('checkInNote').value='';document.getElementById('checkInModal').classList.add('active');}
 function confirmCheckIn(){
   const today=getToday(),note=document.getElementById('checkInNote').value.trim();
   let t, name;
@@ -619,7 +619,7 @@ function confirmCheckIn(){
   data.daysActive.add(today);
   if(!currentHabit){
     const allDone=TESTS.every(x=>isCheckedToday(x.id));
-    if(allDone&&data.perfectDayToday!==today){data.perfectDays=(data.perfectDays||0)+1;data.perfectDayToday=today;showToast('⭐ Perfect Day!');}
+    if(allDone&&data.perfectDayToday!==today){data.perfectDays=(data.perfectDays||0)+1;data.perfectDayToday=today;showToast('★ Perfect Day!');}
     else{showToast(`✓ ${name}`);}
   }else{showToast(`✓ ${name}`);}
   currentHabit=null;
@@ -661,7 +661,7 @@ function render(){
       const done = h.streak >= h.target;
       const note = h.notes?.[getToday()];
       return `<div class="habit-card ${missed?'missed':''}">
-        <div class="category">${cat.emoji} ${cat.name}</div>
+        <div class="category">${cat.name}</div>
         <div class="test-top">
           <div class="test-info">
             <h3>${esc(h.name)}</h3>
@@ -672,7 +672,7 @@ function render(){
         <div class="test-bottom">
           <div class="streak ${h.streak>0?'active':''}">火 ${esc(h.streak)}/${h.target}</div>
           <div class="btn-group">
-            <button class="delete-habit" data-habit-id="${esc(h.id)}">🗑</button>
+            <button class="delete-habit" data-habit-id="${esc(h.id)}">×</button>
             <button class="btn btn-primary habit-checkin ${checked?'done':''}" data-habit-id="${esc(h.id)}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>
           </div>
         </div>
@@ -683,7 +683,7 @@ function render(){
   }
 
   // Render tests with info button
-  document.getElementById('testsContainer').innerHTML=TESTS.map(test=>{const t=getTestData(test.id),checked=isCheckedToday(test.id),missed=isMissed(test.id),pct=(t.streak/test.target)*100,done=t.streak>=test.target,note=t.notes[getToday()];return`<div class="test-card ${missed?'missed':''}"><div class="test-top"><div class="test-info"><h3>${test.emoji} ${test.name} <span class="jp">${test.jp}</span> <button class="info-btn" onclick="showInfoModal('${test.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg></button></h3><p class="desc">${test.desc}</p>${note?`<p class="note">"${esc(note)}"</p>`:''}</div>${createProgressCircle(pct,done?'✓':t.streak,done)}</div><div class="test-bottom"><div class="streak ${t.streak>0?'active':''}">火 ${esc(t.streak)}/${test.target}</div><div class="btn-group"><button class="btn btn-secondary" onclick="showResetTestModal('${test.id}')">↺</button>${missed?`<button class="btn btn-primary" style="background:var(--warning)" onclick="showMissedModal('${test.id}')">Fix</button>`:`<button class="btn btn-primary ${checked?'done':''}" onclick="${checked?'':`showCheckInModal('${test.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>`}</div></div></div>`;}).join('');
+  document.getElementById('testsContainer').innerHTML=TESTS.map(test=>{const t=getTestData(test.id),checked=isCheckedToday(test.id),missed=isMissed(test.id),pct=(t.streak/test.target)*100,done=t.streak>=test.target,note=t.notes[getToday()];return`<div class="test-card ${missed?'missed':''}"><div class="test-top"><div class="test-info"><h3>${test.name} <span class="jp">${test.jp}</span> <button class="info-btn" onclick="showInfoModal('${test.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg></button></h3><p class="desc">${test.desc}</p>${note?`<p class="note">"${esc(note)}"</p>`:''}</div>${createProgressCircle(pct,done?'✓':t.streak,done)}</div><div class="test-bottom"><div class="streak ${t.streak>0?'active':''}">火 ${esc(t.streak)}/${test.target}</div><div class="btn-group"><button class="btn btn-secondary" onclick="showResetTestModal('${test.id}')">↺</button>${missed?`<button class="btn btn-primary" style="background:var(--warning)" onclick="showMissedModal('${test.id}')">Fix</button>`:`<button class="btn btn-primary ${checked?'done':''}" onclick="${checked?'':`showCheckInModal('${test.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>`}</div></div></div>`;}).join('');
 }
 
 function renderHistory(){const all=new Set();TESTS.forEach(t=>getTestData(t.id).history.forEach(d=>all.add(d)));const sorted=Array.from(all).sort().reverse().slice(0,30);if(!sorted.length){document.getElementById('historyList').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:40px;">No history yet.</p>';return;}document.getElementById('historyList').innerHTML=sorted.map(date=>{const d=new Date(date+'T12:00:00'),cnt=TESTS.filter(t=>getTestData(t.id).history.includes(date)).length;return`<div class="history-item"><span class="history-date">${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span class="history-count">${cnt}/6</span></div>`;}).join('');}
