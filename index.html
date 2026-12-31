@@ -109,6 +109,22 @@
     .add-habit-btn { width: 100%; padding: 14px; background: var(--bg-card); border: 2px dashed var(--border); border-radius: 12px; color: var(--accent); font-size: 0.9rem; font-weight: 600; cursor: pointer; margin-bottom: 16px; }
     .add-habit-btn:hover { border-color: var(--accent); }
     .section-title { font-size: 0.8rem; color: var(--text-muted); margin: 16px 0 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .category-block { background: var(--bg-card); border-radius: 14px; margin-bottom: 12px; border: 1px solid var(--border); overflow: hidden; }
+    .category-header { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border-bottom: 1px solid var(--border); }
+    .category-header h3 { font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .category-header .jp { font-size: 0.75rem; color: var(--text-muted); }
+    .category-header .badge { font-size: 0.6rem; background: var(--success); color: white; padding: 2px 6px; border-radius: 4px; }
+    .category-header .count { font-size: 0.7rem; color: var(--text-muted); }
+    .category-content { padding: 0; }
+    .category-item { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .category-item:last-child { border-bottom: none; }
+    .category-item.foundation { background: rgba(196,167,125,0.08); }
+    .category-item .item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .category-item .item-title { font-size: 0.9rem; font-weight: 500; }
+    .category-item .item-desc { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 8px; }
+    .category-item .item-footer { display: flex; justify-content: space-between; align-items: center; }
+    .category-item .streak { font-size: 0.75rem; color: var(--text-muted); }
+    .category-item .streak.active { color: var(--warning); }
     .habit-card { background: var(--bg-card); border-radius: 14px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--border); border-left: 4px solid var(--accent); }
     .habit-card .category { font-size: 0.65rem; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
     .modal select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.85rem; margin-bottom: 14px; }
@@ -133,9 +149,7 @@
       <div class="stat-box"><div class="value" id="statBest">0</div><div class="label">Perfect</div></div>
     </div>
     <button class="add-habit-btn" onclick="showAddHabitModal()">+ Add Custom Habit</button>
-    <div id="habitsContainer"></div>
-    <h4 class="section-title">Six Tests</h4>
-    <div id="testsContainer"></div>
+    <div id="categoriesContainer"></div>
   </div>
 
   <div class="page" id="historyPage"><div class="header"><h1>History</h1></div><div id="historyList"></div></div>
@@ -521,11 +535,38 @@ const ACHIEVEMENTS = [
   // Habit Achievements
   {id:'habits3',icon:'+3',title:'Multi-Tracker',desc:'3 custom habits',check:d=>(d.habits||[]).length>=3},
   {id:'habits5',icon:'+5',title:'Habit Builder',desc:'5 custom habits',check:d=>(d.habits||[]).length>=5},
-  {id:'habitstreak7',icon:'P3',title:'Custom Streak',desc:'7-day custom habit streak',check:d=>(d.habits||[]).some(h=>h.longestStreak>=7)},
-  {id:'habitstreak30',icon:'P7',title:'Custom Master',desc:'30-day custom habit streak',check:d=>(d.habits||[]).some(h=>h.longestStreak>=30)},
+  {id:'habits10',icon:'+10',title:'Habit Master',desc:'10 custom habits',check:d=>(d.habits||[]).length>=10},
+  {id:'habitstreak7',icon:'H7',title:'Custom Streak',desc:'7-day custom habit streak',check:d=>(d.habits||[]).some(h=>h.longestStreak>=7)},
+  {id:'habitstreak30',icon:'H30',title:'Custom Master',desc:'30-day custom habit streak',check:d=>(d.habits||[]).some(h=>h.longestStreak>=30)},
+  {id:'habitstreak100',icon:'H100',title:'Custom Legend',desc:'100-day custom habit streak',check:d=>(d.habits||[]).some(h=>h.longestStreak>=100)},
+  {id:'habitcomplete',icon:'H✓',title:'Habit Complete',desc:'Complete a custom habit goal',check:d=>(d.habits||[]).some(h=>h.streak>=h.target)},
+
+  // Category Depth Achievements
+  {id:'cat2habits',icon:'C2',title:'Category Explorer',desc:'2 habits in one category',check:d=>{const h=d.habits||[];return TESTS.some(t=>h.filter(x=>x.category===t.id).length>=2);}},
+  {id:'cat3habits',icon:'C3',title:'Category Dedicated',desc:'3 habits in one category',check:d=>{const h=d.habits||[];return TESTS.some(t=>h.filter(x=>x.category===t.id).length>=3);}},
+  {id:'cat5habits',icon:'C5',title:'Category Master',desc:'5 habits in one category',check:d=>{const h=d.habits||[];return TESTS.some(t=>h.filter(x=>x.category===t.id).length>=5);}},
+  {id:'allcathab',icon:'6C',title:'Six Paths',desc:'At least 1 habit in each category',check:d=>{const h=d.habits||[];return TESTS.every(t=>h.some(x=>x.category===t.id));}},
+
+  // Category Mastery (foundation + habits)
+  {id:'shugyofull',icon:'修★',title:'Shugyo Way',desc:'Master Shugyo + 1 habit in category',check:d=>{const h=d.habits||[];return (d.tests.shugyo?.longestStreak||0)>=100 && h.filter(x=>x.category==='shugyo').some(x=>x.streak>=30);}},
+  {id:'ganbarufull',icon:'頑★',title:'Ganbaru Way',desc:'Master Ganbaru + 1 habit in category',check:d=>{const h=d.habits||[];return (d.tests.ganbaru?.longestStreak||0)>=30 && h.filter(x=>x.category==='ganbaru').some(x=>x.streak>=30);}},
+  {id:'seizafull',icon:'正★',title:'Seiza Way',desc:'Master Seiza + 1 habit in category',check:d=>{const h=d.habits||[];return (d.tests.seiza?.longestStreak||0)>=30 && h.filter(x=>x.category==='seiza').some(x=>x.streak>=30);}},
+  {id:'harafull',icon:'腹★',title:'Hara Hachi Bu Way',desc:'Master eating + 1 habit',check:d=>{const h=d.habits||[];return (d.tests.harahachibu?.longestStreak||0)>=30 && h.filter(x=>x.category==='harahachibu').some(x=>x.streak>=30);}},
+  {id:'shokuninfull',icon:'職★',title:'Shokunin Way',desc:'Master craft + 1 habit',check:d=>{const h=d.habits||[];return (d.tests.shokunin?.longestStreak||0)>=30 && h.filter(x=>x.category==='shokunin').some(x=>x.streak>=30);}},
+  {id:'gamanfull',icon:'我★',title:'Gaman Way',desc:'Master patience + 1 habit',check:d=>{const h=d.habits||[];return (d.tests.gaman?.longestStreak||0)>=30 && h.filter(x=>x.category==='gaman').some(x=>x.streak>=30);}},
+
+  // Times Per Day Achievements
+  {id:'multiday3',icon:'3x',title:'Triple Discipline',desc:'3x daily habit created',check:d=>(d.habits||[]).some(h=>(h.timesPerDay||1)>=3)},
+  {id:'multiday5',icon:'5x',title:'Five Pillars',desc:'5x daily habit created',check:d=>(d.habits||[]).some(h=>(h.timesPerDay||1)>=5)},
+  {id:'multidone',icon:'Mx',title:'Daily Target',desc:'Complete 3x+ habit in a day',check:d=>(d.habits||[]).some(h=>(h.timesPerDay||1)>=3 && h.lastChecked===getToday())},
+
+  // Ultimate Achievements
+  {id:'sixmaster',icon:'六M',title:'Six Masters',desc:'Master all 6 foundation tests',check:d=>Object.keys(d.tests).length>=6 && Object.values(d.tests).every(t=>t.longestStreak>=t.target || t.longestStreak>=30)},
+  {id:'ultimate',icon:'道',title:'The Way',desc:'Master all 6 + 6 habits (one each)',check:d=>{const h=d.habits||[];return TESTS.every(t=>h.some(x=>x.category===t.id && x.longestStreak>=30)) && Object.values(d.tests).filter(t=>t.longestStreak>=30).length>=6;}},
+  {id:'legend',icon:'龍',title:'Dragon',desc:'500 total days active',check:d=>d.daysActive.size>=500},
 
   // Special Achievements
-  {id:'comeback',icon:'66',title:'Comeback',desc:'Resume after missed day',check:d=>Object.values(d.tests).some(t=>t.history.length>t.longestStreak)},
+  {id:'comeback',icon:'↻',title:'Comeback',desc:'Resume after missed day',check:d=>Object.values(d.tests).some(t=>t.history.length>t.longestStreak)},
   {id:'earlybird',icon:'→',title:'Journey Begins',desc:'Start your discipline journey',check:d=>d.startDate!=null},
   {id:'balanced',icon:'≡',title:'Balance',desc:'Check in all 6 on same day',check:d=>{const today=getToday();return Object.values(d.tests).every(t=>t.lastChecked===today);}}
 ];
@@ -670,44 +711,70 @@ function render(){
   document.getElementById('statStreak').textContent=maxS;
   document.getElementById('statToday').textContent=`${todayC}/6`;
   document.getElementById('statBest').textContent=data.perfectDays||0;
-  // Render custom habits
+
   const habits = data.habits || [];
-  if(habits.length > 0){
-    document.getElementById('habitsContainer').innerHTML = habits.map(h => {
-      const cat = TESTS.find(t => t.id === h.category);
+
+  // Render categories with nested habits
+  document.getElementById('categoriesContainer').innerHTML = TESTS.map(test => {
+    const t = getTestData(test.id);
+    const checked = isCheckedToday(test.id);
+    const missed = isMissed(test.id);
+    const pct = (t.streak / test.target) * 100;
+    const done = t.streak >= test.target;
+    const note = t.notes[getToday()];
+    const catHabits = habits.filter(h => h.category === test.id);
+    const habitCount = catHabits.length;
+
+    let habitsHtml = catHabits.map(h => {
       const tpd = h.timesPerDay || 1;
       const todayCount = (h.todayDate === getToday()) ? (h.todayCount || 0) : 0;
       const dailyDone = todayCount >= tpd;
-      const checked = h.lastChecked === getToday();
-      const missed = h.lastChecked && h.streak > 0 && h.lastChecked !== getToday() && h.lastChecked !== getYesterday();
-      const pct = (h.streak / h.target) * 100;
-      const done = h.streak >= h.target;
-      const note = h.notes?.[getToday()];
-      const dailyLabel = tpd > 1 ? `(${todayCount}/${tpd} today)` : '';
-      return `<div class="habit-card ${missed?'missed':''}">
-        <div class="category">${cat.name} ${tpd>1?`· ${tpd}x daily`:''}</div>
-        <div class="test-top">
-          <div class="test-info">
-            <h3>${esc(h.name)}</h3>
-            ${note?`<p class="note">"${esc(note)}"</p>`:''}
-          </div>
-          ${createProgressCircle(pct,done?'✓':h.streak,done)}
+      const hMissed = h.lastChecked && h.streak > 0 && h.lastChecked !== getToday() && h.lastChecked !== getYesterday();
+      const hPct = (h.streak / h.target) * 100;
+      const hDone = h.streak >= h.target;
+      const hNote = h.notes?.[getToday()];
+      const dailyLabel = tpd > 1 ? ` (${todayCount}/${tpd})` : '';
+      return `<div class="category-item ${hMissed?'missed':''}">
+        <div class="item-header">
+          <span class="item-title">${esc(h.name)}${tpd>1?` <small style="color:var(--text-muted)">${tpd}x/day</small>`:''}</span>
+          ${createProgressCircle(hPct,hDone?'✓':h.streak,hDone)}
         </div>
-        <div class="test-bottom">
-          <div class="streak ${h.streak>0?'active':''}">火 ${esc(h.streak)}/${h.target} ${dailyLabel}</div>
+        ${hNote?`<div class="item-desc">"${esc(hNote)}"</div>`:''}
+        <div class="item-footer">
+          <span class="streak ${h.streak>0?'active':''}">火 ${h.streak}/${h.target}${dailyLabel}</span>
           <div class="btn-group">
             <button class="delete-habit" data-habit-id="${esc(h.id)}">×</button>
-            <button class="btn btn-primary habit-checkin ${dailyDone?'done':''}" data-habit-id="${esc(h.id)}" ${dailyDone?'disabled':''}>${dailyDone?'✓':'Check In'}</button>
+            <button class="btn btn-primary habit-checkin ${dailyDone?'done':''}" data-habit-id="${esc(h.id)}" ${dailyDone?'disabled':''}>${dailyDone?'✓':'+'}</button>
           </div>
         </div>
       </div>`;
     }).join('');
-  } else {
-    document.getElementById('habitsContainer').innerHTML = '';
-  }
 
-  // Render tests with info button
-  document.getElementById('testsContainer').innerHTML=TESTS.map(test=>{const t=getTestData(test.id),checked=isCheckedToday(test.id),missed=isMissed(test.id),pct=(t.streak/test.target)*100,done=t.streak>=test.target,note=t.notes[getToday()];return`<div class="test-card ${missed?'missed':''}"><div class="test-top"><div class="test-info"><h3>${test.name} <span class="jp">${test.jp}</span> <button class="info-btn" onclick="showInfoModal('${test.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg></button></h3><p class="desc">${test.desc}</p>${note?`<p class="note">"${esc(note)}"</p>`:''}</div>${createProgressCircle(pct,done?'✓':t.streak,done)}</div><div class="test-bottom"><div class="streak ${t.streak>0?'active':''}">火 ${esc(t.streak)}/${test.target}</div><div class="btn-group"><button class="btn btn-secondary" onclick="showResetTestModal('${test.id}')">↺</button>${missed?`<button class="btn btn-primary" style="background:var(--warning)" onclick="showMissedModal('${test.id}')">Fix</button>`:`<button class="btn btn-primary ${checked?'done':''}" onclick="${checked?'':`showCheckInModal('${test.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>`}</div></div></div>`;}).join('');
+    return `<div class="category-block">
+      <div class="category-header" onclick="showInfoModal('${test.id}')">
+        <h3>${test.name} <span class="jp">${test.jp}</span> ${done?'<span class="badge">✓ Mastered</span>':''}</h3>
+        <span class="count">${habitCount>0?habitCount+' habit'+(habitCount>1?'s':''):''}</span>
+      </div>
+      <div class="category-content">
+        <div class="category-item foundation ${missed?'missed':''}">
+          <div class="item-header">
+            <span class="item-title">Foundation Practice</span>
+            ${createProgressCircle(pct,done?'✓':t.streak,done)}
+          </div>
+          <div class="item-desc">${test.desc}</div>
+          ${note?`<div class="item-desc" style="font-style:italic">"${esc(note)}"</div>`:''}
+          <div class="item-footer">
+            <span class="streak ${t.streak>0?'active':''}">火 ${t.streak}/${test.target}</span>
+            <div class="btn-group">
+              <button class="btn btn-secondary" onclick="event.stopPropagation();showResetTestModal('${test.id}')">↺</button>
+              ${missed?`<button class="btn btn-primary" style="background:var(--warning)" onclick="event.stopPropagation();showMissedModal('${test.id}')">Fix</button>`:`<button class="btn btn-primary ${checked?'done':''}" onclick="event.stopPropagation();${checked?'':`showCheckInModal('${test.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>`}
+            </div>
+          </div>
+        </div>
+        ${habitsHtml}
+      </div>
+    </div>`;
+  }).join('');
 }
 
 function renderHistory(){const all=new Set();TESTS.forEach(t=>getTestData(t.id).history.forEach(d=>all.add(d)));const sorted=Array.from(all).sort().reverse().slice(0,30);if(!sorted.length){document.getElementById('historyList').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:40px;">No history yet.</p>';return;}document.getElementById('historyList').innerHTML=sorted.map(date=>{const d=new Date(date+'T12:00:00'),cnt=TESTS.filter(t=>getTestData(t.id).history.includes(date)).length;return`<div class="history-item"><span class="history-date">${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span class="history-count">${cnt}/6</span></div>`;}).join('');}
