@@ -12,23 +12,35 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>六つの試練 — Discipline Tracker</title>
   <style>
-    :root {
-      --bg: #faf5f7; --bg-card: #ffffff; --bg-nav: #faf5f7;
-      --text: #2d1f2d; --text-muted: #6b5a6b;
-      --accent: #d4a5b9; --accent-dark: #b8829a;
-      --success: #6a9a7c; --warning: #daa520; --danger: #c75b7a;
-      --border: #e8dfe5; --shadow: rgba(100,50,80,0.08);
-      --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%23d4a5b9' fill-opacity='0.08'%3E%3Ccircle cx='10' cy='10' r='3'/%3E%3Ccircle cx='50' cy='25' r='2'/%3E%3Ccircle cx='30' cy='50' r='4'/%3E%3Ccircle cx='70' cy='60' r='2.5'/%3E%3Ccircle cx='20' cy='70' r='2'/%3E%3Ccircle cx='60' cy='10' r='3'/%3E%3Ccircle cx='40' cy='40' r='1.5'/%3E%3Ccircle cx='75' cy='35' r='2'/%3E%3Ccircle cx='5' cy='45' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+    /* Theme: Yozakura (Sakura - default) */
+    :root, [data-theme="yozakura"] {
+      --bg: #0c0c14; --bg-card: #17141f; --bg-nav: #0c0c14;
+      --text: #f0eef5; --text-muted: #9a8fa5;
+      --accent: #d4a5b9; --accent-dark: #e8b8cc;
+      --success: #6a9a7c; --warning: #daa520; --danger: #e07a94;
+      --border: #2a2630; --shadow: rgba(0,0,0,0.4);
+      --ripple-color: 212,165,185;
+      --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%23d4a5b9' fill-opacity='0.05'%3E%3Ccircle cx='10' cy='10' r='3'/%3E%3Ccircle cx='50' cy='25' r='2'/%3E%3Ccircle cx='30' cy='50' r='4'/%3E%3Ccircle cx='70' cy='60' r='2.5'/%3E%3Ccircle cx='20' cy='70' r='2'/%3E%3Ccircle cx='60' cy='10' r='3'/%3E%3Ccircle cx='40' cy='40' r='1.5'/%3E%3Ccircle cx='75' cy='35' r='2'/%3E%3Ccircle cx='5' cy='45' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0c0c14; --bg-card: #17141f; --bg-nav: #0c0c14;
-        --text: #f0eef5; --text-muted: #9a8fa5;
-        --accent: #d4a5b9; --accent-dark: #e8b8cc;
-        --success: #6a9a7c; --warning: #daa520; --danger: #e07a94;
-        --border: #2a2630; --shadow: rgba(0,0,0,0.4);
-        --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%23d4a5b9' fill-opacity='0.05'%3E%3Ccircle cx='10' cy='10' r='3'/%3E%3Ccircle cx='50' cy='25' r='2'/%3E%3Ccircle cx='30' cy='50' r='4'/%3E%3Ccircle cx='70' cy='60' r='2.5'/%3E%3Ccircle cx='20' cy='70' r='2'/%3E%3Ccircle cx='60' cy='10' r='3'/%3E%3Ccircle cx='40' cy='40' r='1.5'/%3E%3Ccircle cx='75' cy='35' r='2'/%3E%3Ccircle cx='5' cy='45' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
-      }
+    /* Theme: Zen Garden */
+    [data-theme="zen"] {
+      --bg: #1a1a1a; --bg-card: #252525; --bg-nav: #1a1a1a;
+      --text: #f0ede5; --text-muted: #8a8a7a;
+      --accent: #7d9a78; --accent-dark: #9ab896;
+      --success: #6b8f71; --warning: #c9a959; --danger: #c75b5b;
+      --border: #333330; --shadow: rgba(0,0,0,0.4);
+      --ripple-color: 125,154,120;
+      --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg stroke='%237d9a78' stroke-opacity='0.08' stroke-width='1' fill='none'%3E%3Cpath d='M0 30 L30 0 M30 60 L60 30 M0 60 L60 0 M15 60 L60 15 M0 45 L45 0'/%3E%3C/g%3E%3C/svg%3E");
+    }
+    /* Theme: Ukiyo-e */
+    [data-theme="ukiyoe"] {
+      --bg: #0d1117; --bg-card: #1a1f2e; --bg-nav: #0d1117;
+      --text: #f0ece3; --text-muted: #8090a5;
+      --accent: #4a7c9b; --accent-dark: #6a9cbd;
+      --success: #3d7a7a; --warning: #d4713d; --danger: #c75b7a;
+      --border: #252d3a; --shadow: rgba(0,0,0,0.4);
+      --ripple-color: 74,124,155;
+      --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='40' viewBox='0 0 100 40'%3E%3Cg fill='none' stroke='%234a7c9b' stroke-opacity='0.06' stroke-width='1.5'%3E%3Cpath d='M0 20 Q25 5 50 20 T100 20 M0 30 Q25 15 50 30 T100 30 M0 10 Q25 -5 50 10 T100 10'/%3E%3C/g%3E%3C/svg%3E");
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { height: 100%; background: var(--bg); }
@@ -70,6 +82,11 @@
     .btn-primary { background: var(--accent); color: white; }
     .btn-primary.done { background: var(--success); }
     .btn-secondary { background: var(--border); color: var(--text-muted); padding: 6px 8px; }
+    .theme-selector { display: flex; gap: 12px; margin-bottom: 16px; }
+    .theme-option { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 10px; border: 2px solid var(--border); cursor: pointer; background: var(--bg-card); transition: border-color 0.2s; }
+    .theme-option.active { border-color: var(--accent); }
+    .theme-preview { width: 40px; height: 40px; border-radius: 8px; border: 2px solid; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .theme-option span:last-child { font-size: 0.7rem; color: var(--text-muted); }
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg) var(--pattern); border-top: 1px solid var(--border); display: flex; z-index: 100; }
     @supports (padding-bottom: env(safe-area-inset-bottom)) {
       .bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
@@ -140,14 +157,14 @@
     .info-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 50%; display: inline-flex; align-items: center; vertical-align: middle; }
     .info-btn:hover { background: var(--border); }
     .info-btn svg { width: 16px; height: 16px; }
-    /* Sakura water ripple - 5 waves: 130, 107, 84, 61, 38px */
+    /* Water ripple - 5 waves using theme color */
     .ripple-container { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 9999; overflow: hidden; perspective: 900px; }
-    .ripple { position: absolute; border-radius: 50%; border: 3px solid rgba(212,165,185,0.5); background: radial-gradient(ellipse at 30% 20%, rgba(212,165,185,0.15) 0%, transparent 50%); box-shadow: 0 4px 10px rgba(12,12,20,0.5), inset 0 3px 6px rgba(255,220,230,0.4), inset 0 -3px 6px rgba(12,12,20,0.5); transform: translate(-50%, -50%); pointer-events: none; }
-    .ripple.wave1 { animation: wave1 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) forwards; box-shadow: inset 0 0 14px 5px rgba(12,12,20,0.5), inset 0 -4px 9px rgba(255,220,230,0.3); }
-    .ripple.wave2 { animation: wave2 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.08s forwards; border-width: 2.5px; box-shadow: inset 0 0 12px 4px rgba(12,12,20,0.45), inset 0 -3.5px 8px rgba(255,220,230,0.27); }
-    .ripple.wave3 { animation: wave3 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s forwards; border-width: 2px; box-shadow: inset 0 0 10px 3.5px rgba(12,12,20,0.4), inset 0 -3px 6px rgba(255,220,230,0.23); }
-    .ripple.wave4 { animation: wave4 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s forwards; border-width: 1.5px; box-shadow: inset 0 0 8px 3px rgba(12,12,20,0.35), inset 0 -2px 5px rgba(255,220,230,0.18); }
-    .ripple.wave5 { animation: wave5 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.45s forwards; border-width: 1px; box-shadow: inset 0 0 3px 1px rgba(12,12,20,0.25), inset 0 -0.5px 2px rgba(255,220,230,0.1); }
+    .ripple { position: absolute; border-radius: 50%; border: 3px solid rgba(var(--ripple-color),0.5); background: radial-gradient(ellipse at 30% 20%, rgba(var(--ripple-color),0.15) 0%, transparent 50%); box-shadow: 0 4px 10px rgba(12,12,20,0.5), inset 0 3px 6px rgba(255,255,255,0.3), inset 0 -3px 6px rgba(12,12,20,0.5); transform: translate(-50%, -50%); pointer-events: none; }
+    .ripple.wave1 { animation: wave1 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) forwards; box-shadow: inset 0 0 14px 5px rgba(12,12,20,0.5), inset 0 -4px 9px rgba(255,255,255,0.25); }
+    .ripple.wave2 { animation: wave2 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.08s forwards; border-width: 2.5px; box-shadow: inset 0 0 12px 4px rgba(12,12,20,0.45), inset 0 -3.5px 8px rgba(255,255,255,0.22); }
+    .ripple.wave3 { animation: wave3 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s forwards; border-width: 2px; box-shadow: inset 0 0 10px 3.5px rgba(12,12,20,0.4), inset 0 -3px 6px rgba(255,255,255,0.18); }
+    .ripple.wave4 { animation: wave4 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s forwards; border-width: 1.5px; box-shadow: inset 0 0 8px 3px rgba(12,12,20,0.35), inset 0 -2px 5px rgba(255,255,255,0.14); }
+    .ripple.wave5 { animation: wave5 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.45s forwards; border-width: 1px; box-shadow: inset 0 0 3px 1px rgba(12,12,20,0.25), inset 0 -0.5px 2px rgba(255,255,255,0.08); }
     @keyframes wave1 { 0% { width: 10px; height: 10px; opacity: 1; } 100% { width: 130px; height: 130px; opacity: 0; } }
     @keyframes wave2 { 0% { width: 10px; height: 10px; opacity: 0.9; } 100% { width: 107px; height: 107px; opacity: 0; } }
     @keyframes wave3 { 0% { width: 10px; height: 10px; opacity: 0.8; } 100% { width: 84px; height: 84px; opacity: 0; } }
@@ -175,6 +192,21 @@
   <div class="page" id="achievePage"><div class="header"><h1>Achievements</h1></div><div id="achieveList"></div></div>
   <div class="page" id="settingsPage">
     <div class="header"><h1>Settings</h1></div>
+    <h4 style="margin:12px 0 10px;font-size:0.85rem;color:var(--text-muted);">Theme</h4>
+    <div class="theme-selector">
+      <div class="theme-option" data-theme="yozakura" onclick="setTheme('yozakura')">
+        <div class="theme-preview" style="background:#0c0c14;border-color:#d4a5b9;"><span style="color:#d4a5b9;">●</span></div>
+        <span>Yozakura</span>
+      </div>
+      <div class="theme-option" data-theme="zen" onclick="setTheme('zen')">
+        <div class="theme-preview" style="background:#1a1a1a;border-color:#7d9a78;"><span style="color:#7d9a78;">╲</span></div>
+        <span>Zen</span>
+      </div>
+      <div class="theme-option" data-theme="ukiyoe" onclick="setTheme('ukiyoe')">
+        <div class="theme-preview" style="background:#0d1117;border-color:#4a7c9b;"><span style="color:#4a7c9b;">〰</span></div>
+        <span>Ukiyo-e</span>
+      </div>
+    </div>
     <div class="setting-row"><span class="setting-label">Share App</span><button class="setting-btn" onclick="showShareModal()">Share Link</button></div>
     <div class="setting-row"><span class="setting-label">Daily Backup Reminder</span><button class="setting-btn" id="reminderBtn" onclick="toggleReminder()">Off</button></div>
     <h4 style="margin:20px 0 10px;font-size:0.85rem;color:var(--text-muted);">💾 Backups (Last 3)</h4>
@@ -403,6 +435,23 @@ function toggleReminder() {
 function updateReminderBtn() {
   const btn = document.getElementById('reminderBtn');
   if (btn) btn.textContent = localStorage.getItem('backupReminder') === 'true' ? 'On' : 'Off';
+}
+
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('theme', theme);
+  document.querySelectorAll('.theme-option').forEach(opt => {
+    opt.classList.toggle('active', opt.dataset.theme === theme);
+  });
+  showToast('Theme: ' + (theme === 'yozakura' ? 'Yozakura' : theme === 'zen' ? 'Zen Garden' : 'Ukiyo-e'));
+}
+
+function loadTheme() {
+  const saved = localStorage.getItem('theme') || 'yozakura';
+  document.documentElement.setAttribute('data-theme', saved);
+  document.querySelectorAll('.theme-option').forEach(opt => {
+    opt.classList.toggle('active', opt.dataset.theme === saved);
+  });
 }
 
 function checkBackupReminder() {
@@ -825,6 +874,7 @@ document.addEventListener('click', e => {
 render();
 checkBackupReminder();
 updateReminderBtn();
+loadTheme();
 
 // Water ripple effect on touch - multiple waves
 const rippleContainer = document.createElement('div');
