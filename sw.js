@@ -1,4 +1,6 @@
-const CACHE_NAME = 'discipline-tracker-v1';
+// Version cache with deployment - increment on each update
+const CACHE_VERSION = 'v2';
+const CACHE_NAME = `discipline-tracker-${CACHE_VERSION}`;
 const ASSETS = [
   '/discipline-tracker/',
   '/discipline-tracker/index.html',
@@ -25,18 +27,41 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Fetch - serve from cache, fallback to network
+// Fetch - network-first for HTML, cache-first for assets
 self.addEventListener('fetch', event => {
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      return cached || fetch(event.request).then(response => {
-        // Cache new requests
-        if (response.ok && event.request.method === 'GET') {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-        }
-        return response;
-      });
-    }).catch(() => caches.match('/discipline-tracker/index.html'))
-  );
+  const url = new URL(event.request.url);
+  const isNavigation = event.request.mode === 'navigate';
+  const isHTML = url.pathname.endsWith('.html') || url.pathname.endsWith('/');
+  const isKnownAsset = ASSETS.some(a => url.pathname.endsWith(a.replace('/discipline-tracker', '')));
+
+  if (isNavigation || isHTML) {
+    // Network-first for HTML/navigations - ensures updates are received
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request).then(r => r || caches.match('/discipline-tracker/index.html')))
+    );
+  } else if (isKnownAsset) {
+    // Cache-first for known static assets
+    event.respondWith(
+      caches.match(event.request).then(cached => {
+        return cached || fetch(event.request).then(response => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          }
+          return response;
+        });
+      })
+    );
+  } else {
+    // Network-only for unknown requests
+    event.respondWith(fetch(event.request));
+  }
 });

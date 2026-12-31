@@ -204,6 +204,98 @@
 
 <script>
 const APP_URL = 'https://archit-patel.github.io/discipline-tracker/';
+const DB_NAME = 'discipline-tracker-backup';
+const DB_VERSION = 1;
+
+// XSS protection - escape HTML
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// IndexedDB for backup
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => resolve(req.result);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('backups')) {
+        db.createObjectStore('backups', { keyPath: 'id' });
+      }
+    };
+  });
+}
+
+async function saveBackup() {
+  try {
+    const db = await openDB();
+    const tx = db.transaction('backups', 'readwrite');
+    const store = tx.objectStore('backups');
+    const backup = {
+      id: 'latest',
+      timestamp: new Date().toISOString(),
+      data: { ...data, daysActive: Array.from(data.daysActive) }
+    };
+    store.put(backup);
+    // Keep dated backup too
+    store.put({ ...backup, id: `backup-${getToday()}` });
+    await tx.complete;
+  } catch (e) { console.log('Backup error:', e); }
+}
+
+async function loadBackup() {
+  try {
+    const db = await openDB();
+    const tx = db.transaction('backups', 'readonly');
+    const store = tx.objectStore('backups');
+    return new Promise((resolve, reject) => {
+      const req = store.get('latest');
+      req.onsuccess = () => resolve(req.result?.data);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { return null; }
+}
+
+// Validate imported/backup data
+function validateData(raw) {
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  const validTestIds = TESTS.map(t => t.id);
+  const clean = {
+    tests: {},
+    xp: Math.max(0, Number(raw.xp) || 0),
+    daysActive: new Set(),
+    perfectDays: Math.max(0, Number(raw.perfectDays) || 0),
+    startDate: dateRegex.test(raw.startDate) ? raw.startDate : getToday()
+  };
+
+  // Validate daysActive
+  (Array.isArray(raw.daysActive) ? raw.daysActive : []).forEach(d => {
+    if (dateRegex.test(d)) clean.daysActive.add(d);
+  });
+
+  // Validate tests
+  validTestIds.forEach(id => {
+    const t = raw.tests?.[id];
+    if (!t) return;
+    clean.tests[id] = {
+      streak: Math.max(0, Number(t.streak) || 0),
+      longestStreak: Math.max(0, Number(t.longestStreak) || 0),
+      lastChecked: dateRegex.test(t.lastChecked) ? t.lastChecked : null,
+      history: (Array.isArray(t.history) ? t.history : []).filter(d => dateRegex.test(d)),
+      notes: {}
+    };
+    // Validate notes (only string values under valid date keys)
+    if (t.notes && typeof t.notes === 'object') {
+      Object.entries(t.notes).forEach(([k, v]) => {
+        if (dateRegex.test(k) && typeof v === 'string' && v.length < 500) {
+          clean.tests[id].notes[k] = v;
+        }
+      });
+    }
+  });
+
+  return clean;
+}
+
 const TESTS = [
   { id:'shugyo', name:'Shugyo', jp:'修行', target:100, desc:'One habit daily for 100 days', emoji:'🎯' },
   { id:'ganbaru', name:'Ganbaru', jp:'頑張る', target:30, desc:'Continue when motivation fades', emoji:'💪' },
@@ -230,8 +322,17 @@ const ACHIEVEMENTS = [
 
 const getToday=()=>new Date().toISOString().split('T')[0];
 const getYesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.toISOString().split('T')[0];};
-function loadData(){try{const s=localStorage.getItem('discipline-v3');if(s){const d=JSON.parse(s);d.daysActive=new Set(d.daysActive||[]);return d;}}catch(e){}return{tests:{},xp:0,daysActive:new Set(),perfectDays:0,startDate:getToday()};}
-function saveData(){localStorage.setItem('discipline-v3',JSON.stringify({...data,daysActive:Array.from(data.daysActive)}));}
+function loadData(){
+  try{
+    const s=localStorage.getItem('discipline-v3');
+    if(s){return validateData(JSON.parse(s));}
+  }catch(e){}
+  return{tests:{},xp:0,daysActive:new Set(),perfectDays:0,startDate:getToday()};
+}
+function saveData(){
+  localStorage.setItem('discipline-v3',JSON.stringify({...data,daysActive:Array.from(data.daysActive)}));
+  saveBackup(); // Also backup to IndexedDB
+}
 let data=loadData(),currentTest=null,resetTarget=null;
 
 function getTestData(id){if(!data.tests[id])data.tests[id]={streak:0,longestStreak:0,lastChecked:null,history:[],notes:{}};return data.tests[id];}
@@ -256,7 +357,7 @@ function confirmReset(){if(resetTarget==='all')data={tests:{},xp:0,daysActive:ne
 function showShareModal(){document.getElementById('shareModal').classList.add('active');}
 function copyShareLink(){navigator.clipboard.writeText(APP_URL).then(()=>{showToast('Link copied!');closeModal('shareModal');}).catch(()=>showToast('Copy failed'));}
 
-function createProgressCircle(pct,label,done){const c=2*Math.PI*18,off=c-(Math.min(100,pct)/100)*c;return`<div class="progress-circle ${done?'done':''}"><svg viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg><span class="val">${label}</span></div>`;}
+function createProgressCircle(pct,label,done){const c=2*Math.PI*18,off=c-(Math.min(100,pct)/100)*c;return`<div class="progress-circle ${done?'done':''}"><svg viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg><span class="val">${esc(label)}</span></div>`;}
 
 function render(){
   document.getElementById('dateDisplay').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
@@ -272,13 +373,13 @@ function render(){
   document.getElementById('statStreak').textContent=maxS;
   document.getElementById('statToday').textContent=`${todayC}/6`;
   document.getElementById('statBest').textContent=data.perfectDays||0;
-  document.getElementById('testsContainer').innerHTML=TESTS.map(test=>{const t=getTestData(test.id),checked=isCheckedToday(test.id),missed=isMissed(test.id),pct=(t.streak/test.target)*100,done=t.streak>=test.target,note=t.notes[getToday()];return`<div class="test-card ${missed?'missed':''}"><div class="test-top"><div class="test-info"><h3>${test.emoji} ${test.name} <span class="jp">${test.jp}</span></h3><p class="desc">${test.desc}</p>${note?`<p class="note">"${note}"</p>`:''}</div>${createProgressCircle(pct,done?'✓':t.streak,done)}</div><div class="test-bottom"><div class="streak ${t.streak>0?'active':''}">🔥 ${t.streak}/${test.target}</div><div class="btn-group"><button class="btn btn-secondary" onclick="showResetTestModal('${test.id}')">↺</button>${missed?`<button class="btn btn-primary" style="background:var(--warning)" onclick="showMissedModal('${test.id}')">Fix</button>`:`<button class="btn btn-primary ${checked?'done':''}" onclick="${checked?'':`showCheckInModal('${test.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>`}</div></div></div>`;}).join('');
+  document.getElementById('testsContainer').innerHTML=TESTS.map(test=>{const t=getTestData(test.id),checked=isCheckedToday(test.id),missed=isMissed(test.id),pct=(t.streak/test.target)*100,done=t.streak>=test.target,note=t.notes[getToday()];return`<div class="test-card ${missed?'missed':''}"><div class="test-top"><div class="test-info"><h3>${test.emoji} ${test.name} <span class="jp">${test.jp}</span></h3><p class="desc">${test.desc}</p>${note?`<p class="note">"${esc(note)}"</p>`:''}</div>${createProgressCircle(pct,done?'✓':t.streak,done)}</div><div class="test-bottom"><div class="streak ${t.streak>0?'active':''}">🔥 ${esc(t.streak)}/${test.target}</div><div class="btn-group"><button class="btn btn-secondary" onclick="showResetTestModal('${test.id}')">↺</button>${missed?`<button class="btn btn-primary" style="background:var(--warning)" onclick="showMissedModal('${test.id}')">Fix</button>`:`<button class="btn btn-primary ${checked?'done':''}" onclick="${checked?'':`showCheckInModal('${test.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>`}</div></div></div>`;}).join('');
 }
 
 function renderHistory(){const all=new Set();TESTS.forEach(t=>getTestData(t.id).history.forEach(d=>all.add(d)));const sorted=Array.from(all).sort().reverse().slice(0,30);if(!sorted.length){document.getElementById('historyList').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:40px;">No history yet.</p>';return;}document.getElementById('historyList').innerHTML=sorted.map(date=>{const d=new Date(date+'T12:00:00'),cnt=TESTS.filter(t=>getTestData(t.id).history.includes(date)).length;return`<div class="history-item"><span class="history-date">${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span class="history-count">${cnt}/6</span></div>`;}).join('');}
 function renderAchievements(){document.getElementById('achieveList').innerHTML=ACHIEVEMENTS.map(a=>`<div class="achievement ${a.check(data)?'':'locked'}"><div class="icon">${a.icon}</div><div class="info"><h4>${a.title}</h4><p>${a.desc}</p></div></div>`).join('');}
 function exportData(){const blob=new Blob([JSON.stringify({...data,daysActive:Array.from(data.daysActive)},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`discipline-${getToday()}.json`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
-function importData(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const imp=JSON.parse(ev.target.result);imp.daysActive=new Set(imp.daysActive||[]);data=imp;saveData();render();showToast('Imported!');}catch(err){showToast('Invalid file');}};reader.readAsText(file);}
+function importData(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const raw=JSON.parse(ev.target.result);data=validateData(raw);saveData();render();showToast('Imported!');}catch(err){showToast('Invalid file');}};reader.readAsText(file);}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.log('SW:',e));
 render();
 </script>
