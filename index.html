@@ -89,6 +89,8 @@
     .modal-btns .btn { flex: 1; }
     .modal textarea, .modal input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.85rem; margin-bottom: 14px; resize: none; }
     .share-box { background: var(--bg); border-radius: 8px; padding: 12px; margin-bottom: 14px; word-break: break-all; font-size: 0.8rem; text-align: center; }
+    .qr-container { display: flex; justify-content: center; margin-bottom: 14px; }
+    .qr-container canvas { border-radius: 8px; background: white; padding: 8px; }
     .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
     .history-date { font-size: 0.85rem; }
     .history-count { font-size: 0.8rem; color: var(--accent); font-weight: 500; }
@@ -98,6 +100,10 @@
     .achievement .info h4 { font-size: 0.85rem; font-weight: 600; }
     .achievement .info p { font-size: 0.7rem; color: var(--text-muted); }
     .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .backup-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 0.8rem; }
+    .backup-item .date { color: var(--text); }
+    .backup-item .actions { display: flex; gap: 8px; }
+    .backup-item button { background: var(--border); border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.7rem; cursor: pointer; color: var(--text); }
     .setting-label { font-size: 0.85rem; }
     .setting-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
     .setting-btn.danger { color: var(--danger); border-color: var(--danger); }
@@ -141,8 +147,11 @@
   <div class="page" id="settingsPage">
     <div class="header"><h1>Settings</h1></div>
     <div class="setting-row"><span class="setting-label">Share App</span><button class="setting-btn" onclick="showShareModal()">Share Link</button></div>
-    <div class="setting-row"><span class="setting-label">Export Data</span><button class="setting-btn" onclick="exportData()">Export</button></div>
-    <div class="setting-row"><span class="setting-label">Import Data</span><button class="setting-btn" onclick="document.getElementById('importFile').click()">Import</button><input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)"></div>
+    <div class="setting-row"><span class="setting-label">Daily Backup Reminder</span><button class="setting-btn" id="reminderBtn" onclick="toggleReminder()">Off</button></div>
+    <h4 style="margin:20px 0 10px;font-size:0.85rem;color:var(--text-muted);">💾 Backups (Last 3)</h4>
+    <div id="backupsList" style="margin-bottom:16px;"></div>
+    <div class="setting-row"><span class="setting-label">Export Backup</span><button class="setting-btn" onclick="exportData()">Download</button></div>
+    <div class="setting-row"><span class="setting-label">Import Backup</span><button class="setting-btn" onclick="document.getElementById('importFile').click()">Upload</button><input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)"></div>
     <div class="setting-row"><span class="setting-label">Reset All</span><button class="setting-btn danger" onclick="showResetAllModal()">Reset</button></div>
     <div style="margin-top:28px;text-align:center;color:var(--text-muted);font-size:0.75rem;"><p>六つの試練 v1.0</p><p style="margin-top:4px;">Japanese-Inspired Discipline</p></div>
   </div>
@@ -191,7 +200,8 @@
   <div class="modal-bg" id="shareModal">
     <div class="modal">
       <h3>📤 Share App</h3>
-      <p>Share this link with friends:</p>
+      <p>Scan QR or copy link:</p>
+      <div class="qr-container" id="qrCode"></div>
       <div class="share-box" id="shareUrl">https://archit-patel.github.io/discipline-tracker/</div>
       <div class="modal-btns">
         <button class="btn btn-secondary" onclick="closeModal('shareModal')">Close</button>
@@ -231,28 +241,112 @@ async function saveBackup() {
     const tx = db.transaction('backups', 'readwrite');
     const store = tx.objectStore('backups');
     const backup = {
-      id: 'latest',
+      id: `backup-${getToday()}`,
       timestamp: new Date().toISOString(),
       data: { ...data, daysActive: Array.from(data.daysActive) }
     };
     store.put(backup);
-    // Keep dated backup too
-    store.put({ ...backup, id: `backup-${getToday()}` });
-    await tx.complete;
+
+    // Keep only last 3 backups
+    const allReq = store.getAll();
+    allReq.onsuccess = () => {
+      const all = allReq.result.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+      all.slice(3).forEach(old => store.delete(old.id));
+    };
   } catch (e) { console.log('Backup error:', e); }
 }
 
-async function loadBackup() {
+async function getBackupsList() {
   try {
     const db = await openDB();
     const tx = db.transaction('backups', 'readonly');
     const store = tx.objectStore('backups');
-    return new Promise((resolve, reject) => {
-      const req = store.get('latest');
-      req.onsuccess = () => resolve(req.result?.data);
-      req.onerror = () => reject(req.error);
+    return new Promise((resolve) => {
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result.sort((a,b) => b.timestamp.localeCompare(a.timestamp)).slice(0,3));
+      req.onerror = () => resolve([]);
     });
-  } catch (e) { return null; }
+  } catch (e) { return []; }
+}
+
+async function exportBackup(id) {
+  try {
+    const db = await openDB();
+    const tx = db.transaction('backups', 'readonly');
+    const store = tx.objectStore('backups');
+    const req = store.get(id);
+    req.onsuccess = () => {
+      if (req.result) {
+        const blob = new Blob([JSON.stringify(req.result.data, null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${id}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup downloaded!');
+      }
+    };
+  } catch (e) { showToast('Export failed'); }
+}
+
+async function restoreBackup(id) {
+  try {
+    const db = await openDB();
+    const tx = db.transaction('backups', 'readonly');
+    const store = tx.objectStore('backups');
+    const req = store.get(id);
+    req.onsuccess = () => {
+      if (req.result?.data) {
+        data = validateData(req.result.data);
+        saveData();
+        render();
+        showToast('Backup restored!');
+      }
+    };
+  } catch (e) { showToast('Restore failed'); }
+}
+
+async function renderBackupsList() {
+  const list = await getBackupsList();
+  const container = document.getElementById('backupsList');
+  if (list.length === 0) {
+    container.innerHTML = '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:10px;">No backups yet</p>';
+    return;
+  }
+  container.innerHTML = list.map(b => {
+    const d = new Date(b.timestamp);
+    const dateStr = d.toLocaleDateString('en-US', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+    return `<div class="backup-item">
+      <span class="date">${esc(dateStr)}</span>
+      <div class="actions">
+        <button onclick="restoreBackup('${esc(b.id)}')">Restore</button>
+        <button onclick="exportBackup('${esc(b.id)}')">Export</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleReminder() {
+  const enabled = localStorage.getItem('backupReminder') === 'true';
+  localStorage.setItem('backupReminder', !enabled);
+  updateReminderBtn();
+  showToast(enabled ? 'Reminder off' : 'Reminder on');
+}
+
+function updateReminderBtn() {
+  const btn = document.getElementById('reminderBtn');
+  if (btn) btn.textContent = localStorage.getItem('backupReminder') === 'true' ? 'On' : 'Off';
+}
+
+function checkBackupReminder() {
+  if (localStorage.getItem('backupReminder') !== 'true') return;
+  const lastBackup = localStorage.getItem('lastBackupDate');
+  if (lastBackup !== getToday()) {
+    setTimeout(() => showToast('💾 Remember to backup your progress!'), 2000);
+  }
 }
 
 // Validate imported/backup data
@@ -331,6 +425,7 @@ function loadData(){
 }
 function saveData(){
   localStorage.setItem('discipline-v3',JSON.stringify({...data,daysActive:Array.from(data.daysActive)}));
+  localStorage.setItem('lastBackupDate', getToday());
   saveBackup(); // Also backup to IndexedDB
 }
 let data=loadData(),currentTest=null,resetTarget=null;
@@ -343,7 +438,7 @@ function getNextLevel(xp){for(let i=0;i<LEVELS.length;i++)if(LEVELS[i].xp>xp)ret
 function addXp(amt){const old=getLevel(data.xp).level;data.xp+=amt;if(getLevel(data.xp).level>old)showToast(`🎉 Level Up! ${getLevel(data.xp).title}`);saveData();}
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
 
-document.querySelectorAll('.nav-item').forEach(item=>{item.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));item.classList.add('active');document.getElementById(item.dataset.page).classList.add('active');if(item.dataset.page==='historyPage')renderHistory();if(item.dataset.page==='achievePage')renderAchievements();});});
+document.querySelectorAll('.nav-item').forEach(item=>{item.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));item.classList.add('active');document.getElementById(item.dataset.page).classList.add('active');if(item.dataset.page==='historyPage')renderHistory();if(item.dataset.page==='achievePage')renderAchievements();if(item.dataset.page==='settingsPage'){renderBackupsList();updateReminderBtn();}});});
 
 function closeModal(id){document.getElementById(id).classList.remove('active');}
 function showCheckInModal(id){currentTest=id;const t=TESTS.find(x=>x.id===id);document.getElementById('checkInTitle').textContent=`${t.emoji} ${t.name}`;document.getElementById('checkInDesc').textContent=t.desc;document.getElementById('checkInNote').value='';document.getElementById('checkInModal').classList.add('active');}
@@ -354,7 +449,13 @@ function continueStreak(){if(data.xp<5){showToast('Not enough XP!');return;}getT
 function showResetTestModal(id){resetTarget=id;document.getElementById('resetText').textContent=`Reset ${TESTS.find(t=>t.id===id).name}?`;document.getElementById('resetModal').classList.add('active');}
 function showResetAllModal(){resetTarget='all';document.getElementById('resetText').textContent='Reset ALL progress?';document.getElementById('resetModal').classList.add('active');}
 function confirmReset(){if(resetTarget==='all')data={tests:{},xp:0,daysActive:new Set(),perfectDays:0,startDate:getToday()};else data.tests[resetTarget]={streak:0,longestStreak:0,lastChecked:null,history:[],notes:{}};saveData();closeModal('resetModal');render();showToast('Reset complete');}
-function showShareModal(){document.getElementById('shareModal').classList.add('active');}
+// Pre-generated QR code (works offline)
+const QR_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMYAAADGAQMAAACzVW0eAAAABlBMVEUAAAD///+l2Z/dAAAAAnRSTlP//8i138cAAAAJcEhZcwAACxIAAAsSAdLdfvwAAAFUSURBVFiF7ZfNDcMgDIUteYCM5NUZiQGQXD/bpG3U5GofihAifBxe8B+Q3jX6k0cyyRrbdApjLvgm6UHEVtmWVRdJTLDYg5hGLB/eAYlbkTzX4X/QjOhYhPmP/ykloTS2YH7xg0riZznl7Jf4qSTZRkiO8SvvFJKdUQCPsbI3IRKBa8vYdbj89INq4q5Hh2bm08Humy0I4jVtzp6e7Wj3WVcTiI1AwYg1E649yMwEs2BtZL63HzQgUfxZ0wdty1ZdTVDBEB+mF8c5M26aEJeJasax6/SDchIywwd3ueC3H9QSy3nqWdlyDPRGb0I4VJOk3m3tDoR2doHZs7hJCxLN61hU3Rw7kLw9ubX9XHHrVO1BRPdNk2em5PXxAqsl2wE9u4S1T0/sQfySYpc7dX+UVoT3MxHW/1JdSdRfOSuKPya0upAzSrym+T3lGj9V5K79yRN5AecIZiBQTyckAAAAAElFTkSuQmCC';
+
+function showShareModal(){
+  document.getElementById('shareModal').classList.add('active');
+  document.getElementById('qrCode').innerHTML = `<img src="${QR_IMG}" alt="QR Code" style="width:150px;height:150px;border-radius:8px;">`;
+}
 function copyShareLink(){navigator.clipboard.writeText(APP_URL).then(()=>{showToast('Link copied!');closeModal('shareModal');}).catch(()=>showToast('Copy failed'));}
 
 function createProgressCircle(pct,label,done){const c=2*Math.PI*18,off=c-(Math.min(100,pct)/100)*c;return`<div class="progress-circle ${done?'done':''}"><svg viewBox="0 0 44 44"><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg><span class="val">${esc(label)}</span></div>`;}
@@ -382,6 +483,8 @@ function exportData(){const blob=new Blob([JSON.stringify({...data,daysActive:Ar
 function importData(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const raw=JSON.parse(ev.target.result);data=validateData(raw);saveData();render();showToast('Imported!');}catch(err){showToast('Invalid file');}};reader.readAsText(file);}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.log('SW:',e));
 render();
+checkBackupReminder();
+updateReminderBtn();
 </script>
 </body>
 </html>
