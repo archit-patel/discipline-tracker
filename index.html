@@ -140,15 +140,19 @@
     .info-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 50%; display: inline-flex; align-items: center; vertical-align: middle; }
     .info-btn:hover { background: var(--border); }
     .info-btn svg { width: 16px; height: 16px; }
-    /* Water ripple effect - smooth sine-wave with depth */
-    .ripple-container { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
-    .ripple { position: absolute; border-radius: 50%; border: 2px solid rgba(212,165,185,0.5); background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.15) 0%, transparent 60%); box-shadow: inset 0 2px 4px rgba(255,255,255,0.2), inset 0 -2px 4px rgba(0,0,0,0.1), 0 0 8px rgba(212,165,185,0.3); transform: scale(0); pointer-events: none; }
-    .ripple.wave1 { animation: wave1 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
-    .ripple.wave2 { animation: wave2 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.15s forwards; border-width: 1.5px; }
-    .ripple.wave3 { animation: wave3 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.3s forwards; border-width: 1px; }
-    @keyframes wave1 { 0% { transform: scale(0); opacity: 1; } 20% { opacity: 0.7; } 50% { opacity: 0.4; } 80% { opacity: 0.15; } 100% { transform: scale(1.5); opacity: 0; } }
-    @keyframes wave2 { 0% { transform: scale(0); opacity: 0.8; } 30% { opacity: 0.5; } 60% { opacity: 0.25; } 100% { transform: scale(1.1); opacity: 0; } }
-    @keyframes wave3 { 0% { transform: scale(0); opacity: 0.6; } 40% { opacity: 0.35; } 70% { opacity: 0.15; } 100% { transform: scale(0.7); opacity: 0; } }
+    /* Sakura water ripple - 5 waves: 130, 107, 84, 61, 38px */
+    .ripple-container { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 9999; overflow: hidden; perspective: 900px; }
+    .ripple { position: absolute; border-radius: 50%; border: 3px solid rgba(212,165,185,0.5); background: radial-gradient(ellipse at 30% 20%, rgba(212,165,185,0.15) 0%, transparent 50%); box-shadow: 0 4px 10px rgba(12,12,20,0.5), inset 0 3px 6px rgba(255,220,230,0.4), inset 0 -3px 6px rgba(12,12,20,0.5); transform: translate(-50%, -50%); pointer-events: none; }
+    .ripple.wave1 { animation: wave1 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) forwards; box-shadow: inset 0 0 14px 5px rgba(12,12,20,0.5), inset 0 -4px 9px rgba(255,220,230,0.3); }
+    .ripple.wave2 { animation: wave2 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.08s forwards; border-width: 2.5px; box-shadow: inset 0 0 12px 4px rgba(12,12,20,0.45), inset 0 -3.5px 8px rgba(255,220,230,0.27); }
+    .ripple.wave3 { animation: wave3 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s forwards; border-width: 2px; box-shadow: inset 0 0 10px 3.5px rgba(12,12,20,0.4), inset 0 -3px 6px rgba(255,220,230,0.23); }
+    .ripple.wave4 { animation: wave4 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s forwards; border-width: 1.5px; box-shadow: inset 0 0 8px 3px rgba(12,12,20,0.35), inset 0 -2px 5px rgba(255,220,230,0.18); }
+    .ripple.wave5 { animation: wave5 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.45s forwards; border-width: 1px; box-shadow: inset 0 0 3px 1px rgba(12,12,20,0.25), inset 0 -0.5px 2px rgba(255,220,230,0.1); }
+    @keyframes wave1 { 0% { width: 10px; height: 10px; opacity: 1; } 20% { opacity: 0.85; } 40% { opacity: 0.65; } 60% { opacity: 0.4; } 80% { opacity: 0.15; } 100% { width: 130px; height: 130px; opacity: 0; } }
+    @keyframes wave2 { 0% { width: 10px; height: 10px; opacity: 0.9; } 25% { opacity: 0.7; } 50% { opacity: 0.45; } 75% { opacity: 0.2; } 100% { width: 107px; height: 107px; opacity: 0; } }
+    @keyframes wave3 { 0% { width: 10px; height: 10px; opacity: 0.8; } 30% { opacity: 0.55; } 60% { opacity: 0.3; } 100% { width: 84px; height: 84px; opacity: 0; } }
+    @keyframes wave4 { 0% { width: 10px; height: 10px; opacity: 0.7; } 35% { opacity: 0.45; } 70% { opacity: 0.2; } 100% { width: 61px; height: 61px; opacity: 0; } }
+    @keyframes wave5 { 0% { width: 10px; height: 10px; opacity: 0.6; } 50% { opacity: 0.3; } 100% { width: 38px; height: 38px; opacity: 0; } }
       </style>
 </head>
 <body>
@@ -829,19 +833,17 @@ document.body.appendChild(rippleContainer);
 
 document.addEventListener('touchstart', e => {
   const touch = e.touches[0];
-  const size = 120;
-  const x = touch.clientX - size/2;
-  const y = touch.clientY - size/2;
+  const x = touch.clientX;
+  const y = touch.clientY;
 
-  // Create 3 waves
-  ['wave1', 'wave2', 'wave3'].forEach(cls => {
+  // Create 5 sakura waves: 130, 107, 84, 61, 38px
+  ['wave1', 'wave2', 'wave3', 'wave4', 'wave5'].forEach(cls => {
     const wave = document.createElement('div');
     wave.className = 'ripple ' + cls;
-    wave.style.width = wave.style.height = size + 'px';
     wave.style.left = x + 'px';
     wave.style.top = y + 'px';
     rippleContainer.appendChild(wave);
-    setTimeout(() => wave.remove(), 1100);
+    setTimeout(() => wave.remove(), 2500);
   });
 }, {passive: true});
 </script>
