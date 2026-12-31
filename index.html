@@ -89,6 +89,8 @@
     .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
     .history-date { font-size: 0.85rem; }
     .history-count { font-size: 0.8rem; color: var(--accent); font-weight: 500; }
+    .achieve-section { margin-bottom: 20px; }
+    .achieve-section h3 { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
     .achievement { display: flex; align-items: center; gap: 10px; background: var(--bg-card); border-radius: 10px; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border); }
     .achievement.locked { opacity: 0.4; }
     .achievement .icon { font-size: 1.6rem; }
@@ -687,7 +689,18 @@ function render(){
 }
 
 function renderHistory(){const all=new Set();TESTS.forEach(t=>getTestData(t.id).history.forEach(d=>all.add(d)));const sorted=Array.from(all).sort().reverse().slice(0,30);if(!sorted.length){document.getElementById('historyList').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:40px;">No history yet.</p>';return;}document.getElementById('historyList').innerHTML=sorted.map(date=>{const d=new Date(date+'T12:00:00'),cnt=TESTS.filter(t=>getTestData(t.id).history.includes(date)).length;return`<div class="history-item"><span class="history-date">${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span class="history-count">${cnt}/6</span></div>`;}).join('');}
-function renderAchievements(){document.getElementById('achieveList').innerHTML=ACHIEVEMENTS.map(a=>`<div class="achievement ${a.check(data)?'':'locked'}"><div class="icon">${a.icon}</div><div class="info"><h4>${a.title}</h4><p>${a.desc}</p></div></div>`).join('');}
+function renderAchievements(){
+  const completed=ACHIEVEMENTS.filter(a=>a.check(data));
+  const locked=ACHIEVEMENTS.filter(a=>!a.check(data));
+  let html='';
+  if(completed.length>0){
+    html+=`<div class="achieve-section"><h3>Completed (${completed.length})</h3>${completed.map(a=>`<div class="achievement"><div class="icon">${a.icon}</div><div class="info"><h4>${a.title}</h4><p>${a.desc}</p></div></div>`).join('')}</div>`;
+  }
+  if(locked.length>0){
+    html+=`<div class="achieve-section"><h3>Locked (${locked.length})</h3>${locked.map(a=>`<div class="achievement locked"><div class="icon">${a.icon}</div><div class="info"><h4>${a.title}</h4><p>${a.desc}</p></div></div>`).join('')}</div>`;
+  }
+  document.getElementById('achieveList').innerHTML=html;
+}
 function exportData(){const blob=new Blob([JSON.stringify({...data,daysActive:Array.from(data.daysActive)},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`discipline-${getToday()}.json`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
 function importData(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const raw=JSON.parse(ev.target.result);data=validateData(raw);saveData();render();showToast('Imported!');}catch(err){showToast('Invalid file');}};reader.readAsText(file);}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.log('SW:',e));
