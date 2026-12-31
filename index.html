@@ -38,18 +38,7 @@
     .header h1 { font-size: 1.4rem; font-weight: 600; }
     .header .subtitle { color: var(--text-muted); font-size: 0.8rem; margin-top: 4px; }
     .share-btn { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text); }
-    .level-bar { background: var(--bg-card); border-radius: 16px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--border); }
-    .level-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .level-info { display: flex; align-items: center; gap: 10px; }
-    .level-badge { width: 38px; height: 38px; background: linear-gradient(135deg, var(--accent), var(--accent-dark)); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 1rem; }
-    .level-text h3 { font-size: 0.85rem; font-weight: 600; }
-    .level-text span { font-size: 0.7rem; color: var(--text-muted); }
-    .xp-display { text-align: right; }
-    .xp-display .xp { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
-    .xp-display .label { font-size: 0.65rem; color: var(--text-muted); }
-    .xp-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
-    .xp-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); border-radius: 3px; transition: width 0.5s; }
-    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     .stat-box { background: var(--bg-card); border-radius: 10px; padding: 10px 6px; text-align: center; border: 1px solid var(--border); }
     .stat-box .value { font-size: 1.2rem; font-weight: 700; color: var(--accent-dark); }
     .stat-box .label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; }
@@ -135,17 +124,7 @@
         Share
       </button>
     </div>
-    <div class="level-bar">
-      <div class="level-row">
-        <div class="level-info">
-          <div class="level-badge" id="levelNum">1</div>
-          <div class="level-text"><h3 id="levelTitle">Beginner</h3><span id="xpProgress">0/100 XP</span></div>
-        </div>
-        <div class="xp-display"><div class="xp" id="totalXp">0</div><div class="label">Total XP</div></div>
-      </div>
-      <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
-    </div>
-    <div class="stats-grid">
+        <div class="stats-grid">
       <div class="stat-box"><div class="value" id="statDays">0</div><div class="label">Days</div></div>
       <div class="stat-box"><div class="value" id="statStreak">0</div><div class="label">Streak</div></div>
       <div class="stat-box"><div class="value" id="statToday">0/6</div><div class="label">Today</div></div>
@@ -403,8 +382,7 @@ function validateData(raw) {
   const validTestIds = TESTS.map(t => t.id);
   const clean = {
     tests: {},
-    xp: Math.max(0, Number(raw.xp) || 0),
-    daysActive: new Set(),
+        daysActive: new Set(),
     perfectDays: Math.max(0, Number(raw.perfectDays) || 0),
     startDate: dateRegex.test(raw.startDate) ? raw.startDate : getToday()
   };
@@ -470,20 +448,15 @@ const TESTS = [
   { id:'gaman', name:'Gaman', jp:'我慢', target:30, desc:'Pause before reacting', emoji:'🌊',
     info:'Gaman (我慢) means "enduring with patience and dignity" — responding to difficulty with composure.\n\nFrequency: Whenever triggered or frustrated\nPractice: At least one moment daily\n\nExample: "Someone cut me off in traffic. Instead of honking or getting angry, I took a breath and let it go. What can I control? My reaction."\n\nThis is NOT suppression — it is choosing wisdom over impulse.' }
 ];
-const LEVELS = [
-  {level:1,title:'Beginner',xp:0},{level:2,title:'Apprentice',xp:100},{level:3,title:'Student',xp:300},
-  {level:4,title:'Practitioner',xp:600},{level:5,title:'Dedicated',xp:1000},{level:6,title:'Disciplined',xp:1500},
-  {level:7,title:'Master',xp:2200},{level:8,title:'Sensei',xp:3000},{level:9,title:'Sage',xp:4000},{level:10,title:'Enlightened',xp:5500}
-];
 const ACHIEVEMENTS = [
   {id:'first',icon:'🌱',title:'First Step',desc:'Complete first check-in',check:d=>Object.values(d.tests).some(t=>t.history.length>0)},
   {id:'week',icon:'📅',title:'One Week',desc:'7-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=7)},
   {id:'allsix',icon:'⭐',title:'Perfect Day',desc:'All 6 in one day',check:d=>d.perfectDays>0},
   {id:'month',icon:'🏆',title:'Monthly Master',desc:'30-day streak',check:d=>Object.values(d.tests).some(t=>t.longestStreak>=30)},
   {id:'century',icon:'💯',title:'Century',desc:'100-day Shugyo',check:d=>(d.tests.shugyo?.streak||0)>=100},
-  {id:'500xp',icon:'🔥',title:'Rising Flame',desc:'500 XP',check:d=>d.xp>=500},
-  {id:'1000xp',icon:'💎',title:'Diamond Mind',desc:'1000 XP',check:d=>d.xp>=1000},
-  {id:'lvl5',icon:'🎖️',title:'Dedicated',desc:'Level 5',check:d=>getLevel(d.xp).level>=5}
+  {id:'50days',icon:'🔥',title:'Rising Flame',desc:'50 total days',check:d=>d.daysActive.size>=50},
+  {id:'100days',icon:'💎',title:'Diamond Mind',desc:'100 total days',check:d=>d.daysActive.size>=100},
+  {id:'tenperfect',icon:'🎖️',title:'Dedicated',desc:'10 perfect days',check:d=>d.perfectDays>=10}
 ];
 
 const getToday=()=>new Date().toISOString().split('T')[0];
@@ -493,7 +466,7 @@ function loadData(){
     const s=localStorage.getItem('discipline-v3');
     if(s){return validateData(JSON.parse(s));}
   }catch(e){}
-  return{tests:{},xp:0,daysActive:new Set(),perfectDays:0,startDate:getToday(),habits:[]};
+  return{tests:{},daysActive:new Set(),perfectDays:0,startDate:getToday(),habits:[]};
 }
 function saveData(){
   localStorage.setItem('discipline-v3',JSON.stringify({...data,daysActive:Array.from(data.daysActive)}));
@@ -554,9 +527,6 @@ function showInfoModal(testId){
 function getTestData(id){if(!data.tests[id])data.tests[id]={streak:0,longestStreak:0,lastChecked:null,history:[],notes:{}};return data.tests[id];}
 function isCheckedToday(id){return getTestData(id).lastChecked===getToday();}
 function isMissed(id){const t=getTestData(id);if(!t.lastChecked||t.streak===0)return false;return t.lastChecked!==getToday()&&t.lastChecked!==getYesterday();}
-function getLevel(xp){for(let i=LEVELS.length-1;i>=0;i--)if(xp>=LEVELS[i].xp)return LEVELS[i];return LEVELS[0];}
-function getNextLevel(xp){for(let i=0;i<LEVELS.length;i++)if(LEVELS[i].xp>xp)return LEVELS[i];return null;}
-function addXp(amt){const old=getLevel(data.xp).level;data.xp+=amt;if(getLevel(data.xp).level>old)showToast(`🎉 Level Up! ${getLevel(data.xp).title}`);saveData();}
 function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
 
 document.querySelectorAll('.nav-item').forEach(item=>{item.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));item.classList.add('active');document.getElementById(item.dataset.page).classList.add('active');if(item.dataset.page==='historyPage')renderHistory();if(item.dataset.page==='achievePage')renderAchievements();if(item.dataset.page==='settingsPage'){renderBackupsList();updateReminderBtn();}});});
@@ -582,18 +552,18 @@ function confirmCheckIn(){
   data.daysActive.add(today);
   if(!currentHabit){
     const allDone=TESTS.every(x=>isCheckedToday(x.id));
-    if(allDone&&data.perfectDayToday!==today){data.perfectDays=(data.perfectDays||0)+1;data.perfectDayToday=today;addXp(25);showToast('⭐ Perfect Day! +25 XP');}
-    else{addXp(10);showToast(`✓ ${name} +10 XP`);}
-  }else{addXp(10);showToast(`✓ ${name} +10 XP`);}
+    if(allDone&&data.perfectDayToday!==today){data.perfectDays=(data.perfectDays||0)+1;data.perfectDayToday=today;showToast('⭐ Perfect Day!');}
+    else{showToast(`✓ ${name}`);}
+  }else{showToast(`✓ ${name}`);}
   currentHabit=null;
   saveData();closeModal('checkInModal');render();
 }
-function showMissedModal(id){currentTest=id;const t=TESTS.find(x=>x.id===id),td=getTestData(id);document.getElementById('missedText').textContent=`${t.name}: ${td.streak}-day streak broken. Reset or pay 5 XP to continue?`;document.getElementById('missedModal').classList.add('active');}
+function showMissedModal(id){currentTest=id;const t=TESTS.find(x=>x.id===id),td=getTestData(id);document.getElementById('missedText').textContent=`${t.name}: ${td.streak}-day streak broken. Reset to 0 or continue anyway?`;document.getElementById('missedModal').classList.add('active');}
 function resetStreak(){getTestData(currentTest).streak=0;getTestData(currentTest).lastChecked=null;saveData();closeModal('missedModal');render();showToast('Streak reset');}
-function continueStreak(){if(data.xp<5){showToast('Not enough XP!');return;}getTestData(currentTest).lastChecked=getYesterday();addXp(-5);closeModal('missedModal');render();showToast('Streak saved! -5 XP');}
+function continueStreak(){getTestData(currentTest).lastChecked=getYesterday();saveData();closeModal('missedModal');render();showToast('Streak continued');}
 function showResetTestModal(id){resetTarget=id;document.getElementById('resetText').textContent=`Reset ${TESTS.find(t=>t.id===id).name}?`;document.getElementById('resetModal').classList.add('active');}
 function showResetAllModal(){resetTarget='all';document.getElementById('resetText').textContent='Reset ALL progress?';document.getElementById('resetModal').classList.add('active');}
-function confirmReset(){if(resetTarget==='all')data={tests:{},xp:0,daysActive:new Set(),perfectDays:0,startDate:getToday()};else data.tests[resetTarget]={streak:0,longestStreak:0,lastChecked:null,history:[],notes:{}};saveData();closeModal('resetModal');render();showToast('Reset complete');}
+function confirmReset(){if(resetTarget==='all')data={tests:{},daysActive:new Set(),perfectDays:0,startDate:getToday(),habits:[]};else data.tests[resetTarget]={streak:0,longestStreak:0,lastChecked:null,history:[],notes:{}};saveData();closeModal('resetModal');render();showToast('Reset complete');}
 // Pre-generated QR code (works offline)
 const QR_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMYAAADGAQMAAACzVW0eAAAABlBMVEUAAAD///+l2Z/dAAAAAnRSTlP//8i138cAAAAJcEhZcwAACxIAAAsSAdLdfvwAAAFUSURBVFiF7ZfNDcMgDIUteYCM5NUZiQGQXD/bpG3U5GofihAifBxe8B+Q3jX6k0cyyRrbdApjLvgm6UHEVtmWVRdJTLDYg5hGLB/eAYlbkTzX4X/QjOhYhPmP/ykloTS2YH7xg0riZznl7Jf4qSTZRkiO8SvvFJKdUQCPsbI3IRKBa8vYdbj89INq4q5Hh2bm08Humy0I4jVtzp6e7Wj3WVcTiI1AwYg1E649yMwEs2BtZL63HzQgUfxZ0wdty1ZdTVDBEB+mF8c5M26aEJeJasax6/SDchIywwd3ueC3H9QSy3nqWdlyDPRGb0I4VJOk3m3tDoR2doHZs7hJCxLN61hU3Rw7kLw9ubX9XHHrVO1BRPdNk2em5PXxAqsl2wE9u4S1T0/sQfySYpc7dX+UVoT3MxHW/1JdSdRfOSuKPya0upAzSrym+T3lGj9V5K79yRN5AecIZiBQTyckAAAAAElFTkSuQmCC';
 
@@ -608,12 +578,6 @@ function createProgressCircle(pct,label,done){const c=2*Math.PI*18,off=c-(Math.m
 function render(){
   document.getElementById('dateDisplay').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
   if(data.perfectDayToday!==getToday())data.perfectDayToday=null;
-  const lvl=getLevel(data.xp),next=getNextLevel(data.xp);
-  document.getElementById('levelNum').textContent=lvl.level;
-  document.getElementById('levelTitle').textContent=lvl.title;
-  document.getElementById('totalXp').textContent=data.xp;
-  if(next){document.getElementById('xpProgress').textContent=`${data.xp-lvl.xp}/${next.xp-lvl.xp} XP`;document.getElementById('xpFill').style.width=((data.xp-lvl.xp)/(next.xp-lvl.xp)*100)+'%';}
-  else{document.getElementById('xpProgress').textContent='MAX';document.getElementById('xpFill').style.width='100%';}
   let maxS=0,todayC=0;TESTS.forEach(t=>{const td=getTestData(t.id);if(td.longestStreak>maxS)maxS=td.longestStreak;if(isCheckedToday(t.id))todayC++;});
   document.getElementById('statDays').textContent=data.daysActive.size;
   document.getElementById('statStreak').textContent=maxS;
