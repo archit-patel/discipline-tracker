@@ -138,10 +138,13 @@
     .info-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 50%; display: inline-flex; align-items: center; vertical-align: middle; }
     .info-btn:hover { background: var(--border); }
     .info-btn svg { width: 16px; height: 16px; }
-    /* Water ripple effect */
+    /* Water ripple effect - multiple waves */
     .ripple-container { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
-    .ripple { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(212,165,185,0.4) 0%, rgba(212,165,185,0.1) 40%, transparent 70%); transform: scale(0); animation: ripple-expand 0.6s ease-out forwards; pointer-events: none; }
-    @keyframes ripple-expand { 0% { transform: scale(0); opacity: 1; } 100% { transform: scale(4); opacity: 0; } }
+    .ripple { position: absolute; border-radius: 50%; border: 2px solid rgba(212,165,185,0.5); background: transparent; transform: scale(0); pointer-events: none; }
+    .ripple.wave1 { animation: wave-expand 0.8s ease-out forwards; }
+    .ripple.wave2 { animation: wave-expand 0.8s ease-out 0.15s forwards; border-width: 1.5px; }
+    .ripple.wave3 { animation: wave-expand 0.8s ease-out 0.3s forwards; border-width: 1px; }
+    @keyframes wave-expand { 0% { transform: scale(0); opacity: 0.8; } 50% { opacity: 0.4; } 100% { transform: scale(3); opacity: 0; } }
       </style>
 </head>
 <body>
@@ -815,21 +818,27 @@ render();
 checkBackupReminder();
 updateReminderBtn();
 
-// Water ripple effect on touch
+// Water ripple effect on touch - multiple waves
 const rippleContainer = document.createElement('div');
 rippleContainer.className = 'ripple-container';
 document.body.appendChild(rippleContainer);
 
 document.addEventListener('touchstart', e => {
   const touch = e.touches[0];
-  const ripple = document.createElement('div');
-  ripple.className = 'ripple';
-  const size = 100;
-  ripple.style.width = ripple.style.height = size + 'px';
-  ripple.style.left = (touch.clientX - size/2) + 'px';
-  ripple.style.top = (touch.clientY - size/2) + 'px';
-  rippleContainer.appendChild(ripple);
-  setTimeout(() => ripple.remove(), 600);
+  const size = 120;
+  const x = touch.clientX - size/2;
+  const y = touch.clientY - size/2;
+
+  // Create 3 waves
+  ['wave1', 'wave2', 'wave3'].forEach(cls => {
+    const wave = document.createElement('div');
+    wave.className = 'ripple ' + cls;
+    wave.style.width = wave.style.height = size + 'px';
+    wave.style.left = x + 'px';
+    wave.style.top = y + 'px';
+    rippleContainer.appendChild(wave);
+    setTimeout(() => wave.remove(), 1100);
+  });
 }, {passive: true});
 </script>
 </body>
