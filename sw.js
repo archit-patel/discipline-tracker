@@ -1,5 +1,5 @@
 // Version cache with deployment - increment on each update
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const CACHE_NAME = `discipline-tracker-${CACHE_VERSION}`;
 const ASSETS = [
   '/discipline-tracker/',
