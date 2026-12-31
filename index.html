@@ -439,7 +439,7 @@ function validateData(raw) {
     raw.habits.forEach(h => {
       if (!h || typeof h.name !== 'string' || !validTestIds.includes(h.category)) return;
       clean.habits.push({
-        id: typeof h.id === 'string' ? h.id : 'habit_' + Date.now(),
+        id: (typeof h.id === 'string' && /^habit_\d+$/.test(h.id)) ? h.id : 'habit_' + Date.now() + Math.random().toString(36).slice(2,6),
         name: h.name.slice(0, 100),
         category: h.category,
         target: Math.max(1, Math.min(365, Number(h.target) || 100)),
@@ -457,17 +457,17 @@ function validateData(raw) {
 
 const TESTS = [
   { id:'shugyo', name:'Shugyo', jp:'修行', target:100, desc:'One habit daily for 100 days', emoji:'🎯',
-    info:'Shugyo means "austere training" — the practice of dedicating yourself to one positive habit every single day for 100 consecutive days. Examples: Wake up at 6am, exercise daily, read 30 minutes, write in journal. If you miss a day, restart from Day 1.' },
+    info:'Shugyo (修行) means "austere daily training" — dedicating yourself to one positive habit every single day without exception.\n\nFrequency: DAILY (no exceptions)\nDuration: 100 consecutive days\n\nExamples:\n• Wake up at 6am\n• Exercise for 30 minutes\n• Read for 30 minutes\n• Write in journal\n\nRule: If you miss a day, restart from Day 1. This builds true discipline.' },
   { id:'ganbaru', name:'Ganbaru', jp:'頑張る', target:30, desc:'Continue when motivation fades', emoji:'💪',
-    info:'Ganbaru means "to persist" or "do your best" — continue working on something even after your initial excitement and motivation have disappeared. Finish that abandoned book, complete an online course, resume a skill you wanted to master.' },
+    info:'Ganbaru (頑張る) means "to persist with effort" — continue working on something even after motivation disappears.\n\nFrequency: 5-6 days per week\nDuration: Until completion (30 day minimum)\n\nExamples:\n• Finish an abandoned book\n• Complete an online course\n• Resume a skill you dropped\n\nGoal: Completion over perfection. Keep going when it gets boring.' },
   { id:'seiza', name:'Seiza', jp:'正座', target:30, desc:'5 min focused breathing', emoji:'🧘',
-    info:'Seiza is the formal sitting position — this test is about mental stillness. Sit quietly for 5 minutes every day, focus on your breath. No phone, no distractions. When your mind wanders, gently return to your breath.' },
+    info:'Seiza (正座) is formal sitting meditation — cultivating mental stillness through breath focus.\n\nFrequency: DAILY\nDuration: 5 minutes minimum\nBest time: Morning, right after waking\n\nHow to practice:\n• Sit comfortably, spine straight\n• No phone or distractions\n• Focus on breathing\n• When mind wanders, return to breath\n\nEven 2 minutes is better than skipping.' },
   { id:'harahachibu', name:'Hara Hachi Bu', jp:'腹八分', target:30, desc:'Stop at 80% full', emoji:'🍵',
-    info:'Hara Hachi Bu is an Okinawan principle: eat until you are 80% full, then stop. Eat slowly and mindfully, pay attention to your body signals, avoid eating while distracted. This is about impulse control, not restriction.' },
+    info:'Hara Hachi Bu (腹八分) is an Okinawan longevity principle — stop eating when 80% full.\n\nFrequency: Every meal\nFocus meals: Lunch and dinner especially\n\nHow to practice:\n• Eat slowly (20+ minutes per meal)\n• No screens while eating\n• Pause halfway to check fullness\n• Stop when no longer hungry (not when stuffed)\n\nThis is impulse control, not restriction. Honor your hunger.' },
   { id:'shokunin', name:'Shokunin', jp:'職人', target:30, desc:'One task with full attention', emoji:'🔨',
-    info:'Shokunin means "craftsman" — bringing full attention, dedication, and care to even ordinary tasks. Make your bed perfectly, organize your desk, clean thoroughly. Do not rush. Complete the task to the best of your ability, even when no one is watching.' },
+    info:'Shokunin (職人) means "craftsman spirit" — bringing full attention and care to any task, however ordinary.\n\nFrequency: Once daily (pick one task)\nDuration: Until done properly\n\nExamples:\n• Make your bed perfectly\n• Clean one area thoroughly\n• Cook a meal with care\n• Organize your workspace\n\nDo not rush. Quality over speed. No one needs to see it but you.' },
   { id:'gaman', name:'Gaman', jp:'我慢', target:30, desc:'Pause before reacting', emoji:'🌊',
-    info:'Gaman means "enduring with patience and dignity" — when facing difficulty, pause before reacting emotionally. Focus on solutions rather than complaints. Take responsibility for what you control. This is not about suppressing feelings, but responding with wisdom.' }
+    info:'Gaman (我慢) means "enduring with patience and dignity" — responding to difficulty with composure.\n\nFrequency: Whenever triggered or frustrated\nPractice: At least once daily\n\nHow to practice:\n• Notice the emotional reaction\n• Pause before responding\n• Ask: What is in my control?\n• Respond, do not react\n\nThis is NOT suppression — it is choosing wisdom over impulse.' }
 ];
 const LEVELS = [
   {level:1,title:'Beginner',xp:0},{level:2,title:'Apprentice',xp:100},{level:3,title:'Student',xp:300},
@@ -640,8 +640,8 @@ function render(){
         <div class="test-bottom">
           <div class="streak ${h.streak>0?'active':''}">🔥 ${esc(h.streak)}/${h.target}</div>
           <div class="btn-group">
-            <button class="delete-habit" onclick="deleteHabit('${h.id}')">🗑</button>
-            <button class="btn btn-primary ${checked?'done':''}" onclick="${checked?'':`showHabitCheckIn('${h.id}')`}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>
+            <button class="delete-habit" data-habit-id="${esc(h.id)}">🗑</button>
+            <button class="btn btn-primary habit-checkin ${checked?'done':''}" data-habit-id="${esc(h.id)}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>
           </div>
         </div>
       </div>`;
@@ -659,6 +659,16 @@ function renderAchievements(){document.getElementById('achieveList').innerHTML=A
 function exportData(){const blob=new Blob([JSON.stringify({...data,daysActive:Array.from(data.daysActive)},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`discipline-${getToday()}.json`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
 function importData(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const raw=JSON.parse(ev.target.result);data=validateData(raw);saveData();render();showToast('Imported!');}catch(err){showToast('Invalid file');}};reader.readAsText(file);}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.log('SW:',e));
+
+// Event delegation for habit buttons (security: avoid inline handlers with user data)
+document.addEventListener('click', e => {
+  const deleteBtn = e.target.closest('.delete-habit[data-habit-id]');
+  if (deleteBtn) { deleteHabit(deleteBtn.dataset.habitId); return; }
+
+  const checkinBtn = e.target.closest('.habit-checkin[data-habit-id]');
+  if (checkinBtn && !checkinBtn.disabled) { showHabitCheckIn(checkinBtn.dataset.habitId); }
+});
+
 render();
 checkBackupReminder();
 updateReminderBtn();
