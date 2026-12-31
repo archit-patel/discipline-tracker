@@ -222,6 +222,8 @@
       </select>
       <label>Target Days</label>
       <input type="number" id="habitDays" value="100" min="1" max="365">
+      <label>Times Per Day (1 = once daily)</label>
+      <input type="number" id="habitTimesPerDay" value="1" min="1" max="20">
       <div class="modal-btns">
         <button class="btn btn-secondary" onclick="closeModal('addHabitModal')">Cancel</button>
         <button class="btn btn-primary" onclick="addHabit()">Add Habit</button>
@@ -550,6 +552,7 @@ function showAddHabitModal(){
   document.getElementById('habitName').value='';
   document.getElementById('habitCategory').value='shugyo';
   document.getElementById('habitDays').value='100';
+  document.getElementById('habitTimesPerDay').value='1';
   document.getElementById('addHabitModal').classList.add('active');
 }
 
@@ -557,9 +560,10 @@ function addHabit(){
   const name=document.getElementById('habitName').value.trim();
   const category=document.getElementById('habitCategory').value;
   const target=Math.max(1,Math.min(365,Number(document.getElementById('habitDays').value)||100));
+  const timesPerDay=Math.max(1,Math.min(20,Number(document.getElementById('habitTimesPerDay').value)||1));
   if(!name){showToast('Enter habit name');return;}
   const id='habit_'+Date.now();
-  data.habits.push({id,name,category,target,streak:0,longestStreak:0,lastChecked:null,history:[],notes:{}});
+  data.habits.push({id,name,category,target,timesPerDay,streak:0,longestStreak:0,lastChecked:null,todayCount:0,todayDate:null,history:[],notes:{}});
   saveData();
   closeModal('addHabitModal');
   render();
@@ -608,22 +612,36 @@ function confirmCheckIn(){
   if(currentHabit){
     t=getHabitData(currentHabit);
     name=t.name;
+    const tpd=t.timesPerDay||1;
+    // Reset todayCount if new day
+    if(t.todayDate!==today){t.todayCount=0;t.todayDate=today;}
+    t.todayCount=(t.todayCount||0)+1;
+    if(note)t.notes[today]=(t.notes[today]?t.notes[today]+' | ':'')+note;
+    // Only mark complete when daily target reached
+    if(t.todayCount>=tpd){
+      if(t.lastChecked===getYesterday())t.streak++;
+      else if(t.lastChecked!==today)t.streak=1;
+      t.lastChecked=today;
+      if(!t.history.includes(today))t.history.push(today);
+      if(t.streak>t.longestStreak)t.longestStreak=t.streak;
+      showToast(`✓ ${name} (${tpd}/${tpd})`);
+    }else{
+      showToast(`${name} (${t.todayCount}/${tpd})`);
+    }
   }else{
     t=getTestData(currentTest);
     name=TESTS.find(x=>x.id===currentTest).name;
-  }
-  if(t.lastChecked===getYesterday())t.streak++;
-  else if(t.lastChecked!==today)t.streak=1;
-  t.lastChecked=today;
-  if(!t.history.includes(today))t.history.push(today);
-  if(note)t.notes[today]=note;
-  if(t.streak>t.longestStreak)t.longestStreak=t.streak;
-  data.daysActive.add(today);
-  if(!currentHabit){
+    if(t.lastChecked===getYesterday())t.streak++;
+    else if(t.lastChecked!==today)t.streak=1;
+    t.lastChecked=today;
+    if(!t.history.includes(today))t.history.push(today);
+    if(note)t.notes[today]=note;
+    if(t.streak>t.longestStreak)t.longestStreak=t.streak;
     const allDone=TESTS.every(x=>isCheckedToday(x.id));
     if(allDone&&data.perfectDayToday!==today){data.perfectDays=(data.perfectDays||0)+1;data.perfectDayToday=today;showToast('★ Perfect Day!');}
     else{showToast(`✓ ${name}`);}
-  }else{showToast(`✓ ${name}`);}
+  }
+  data.daysActive.add(today);
   currentHabit=null;
   saveData();closeModal('checkInModal');render();
 }
@@ -657,13 +675,17 @@ function render(){
   if(habits.length > 0){
     document.getElementById('habitsContainer').innerHTML = habits.map(h => {
       const cat = TESTS.find(t => t.id === h.category);
+      const tpd = h.timesPerDay || 1;
+      const todayCount = (h.todayDate === getToday()) ? (h.todayCount || 0) : 0;
+      const dailyDone = todayCount >= tpd;
       const checked = h.lastChecked === getToday();
       const missed = h.lastChecked && h.streak > 0 && h.lastChecked !== getToday() && h.lastChecked !== getYesterday();
       const pct = (h.streak / h.target) * 100;
       const done = h.streak >= h.target;
       const note = h.notes?.[getToday()];
+      const dailyLabel = tpd > 1 ? `(${todayCount}/${tpd} today)` : '';
       return `<div class="habit-card ${missed?'missed':''}">
-        <div class="category">${cat.name}</div>
+        <div class="category">${cat.name} ${tpd>1?`· ${tpd}x daily`:''}</div>
         <div class="test-top">
           <div class="test-info">
             <h3>${esc(h.name)}</h3>
@@ -672,10 +694,10 @@ function render(){
           ${createProgressCircle(pct,done?'✓':h.streak,done)}
         </div>
         <div class="test-bottom">
-          <div class="streak ${h.streak>0?'active':''}">火 ${esc(h.streak)}/${h.target}</div>
+          <div class="streak ${h.streak>0?'active':''}">火 ${esc(h.streak)}/${h.target} ${dailyLabel}</div>
           <div class="btn-group">
             <button class="delete-habit" data-habit-id="${esc(h.id)}">×</button>
-            <button class="btn btn-primary habit-checkin ${checked?'done':''}" data-habit-id="${esc(h.id)}" ${checked?'disabled':''}>${checked?'✓':'Check In'}</button>
+            <button class="btn btn-primary habit-checkin ${dailyDone?'done':''}" data-habit-id="${esc(h.id)}" ${dailyDone?'disabled':''}>${dailyDone?'✓':'Check In'}</button>
           </div>
         </div>
       </div>`;
