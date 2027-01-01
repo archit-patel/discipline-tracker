@@ -508,13 +508,17 @@ function validateData(raw) {
     raw.habits.forEach(h => {
       if (!h || typeof h.name !== 'string' || !validTestIds.includes(h.category)) return;
       clean.habits.push({
-        id: (typeof h.id === 'string' && /^habit_\d+$/.test(h.id)) ? h.id : 'habit_' + Date.now() + Math.random().toString(36).slice(2,6),
+        id: (typeof h.id === 'string' && /^habit_/.test(h.id)) ? h.id : 'habit_' + Date.now() + Math.random().toString(36).slice(2,6),
         name: h.name.slice(0, 100),
+        description: typeof h.description === 'string' ? h.description.slice(0, 200) : '',
         category: h.category,
         target: Math.max(1, Math.min(365, Number(h.target) || 100)),
+        timesPerDay: Math.max(1, Math.min(20, Number(h.timesPerDay) || 1)),
         streak: Math.max(0, Number(h.streak) || 0),
         longestStreak: Math.max(0, Number(h.longestStreak) || 0),
         lastChecked: dateRegex.test(h.lastChecked) ? h.lastChecked : null,
+        todayCount: Math.max(0, Number(h.todayCount) || 0),
+        todayDate: dateRegex.test(h.todayDate) ? h.todayDate : null,
         history: (Array.isArray(h.history) ? h.history : []).filter(d => dateRegex.test(d)),
         notes: {}
       });
