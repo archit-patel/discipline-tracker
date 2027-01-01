@@ -662,6 +662,30 @@ const ACHIEVEMENTS = [
 
 const getToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 const getYesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const getDaysBefore=(n)=>{const d=new Date();d.setDate(d.getDate()-n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+
+// Auto-reset Shugyo habits if missed 2+ days
+function checkShugyoReset() {
+  const habits = data.habits || [];
+  const today = getToday();
+  const yesterday = getYesterday();
+  let resetCount = 0;
+
+  habits.forEach(h => {
+    if (h.category === 'shugyo' && h.streak > 0 && h.lastChecked) {
+      // If last checked is not today or yesterday, it's been 2+ days
+      if (h.lastChecked !== today && h.lastChecked !== yesterday) {
+        h.streak = 0;
+        resetCount++;
+      }
+    }
+  });
+
+  if (resetCount > 0) {
+    saveData();
+    showToast(`${resetCount} Shugyo habit${resetCount>1?'s':''} reset (2+ days missed)`);
+  }
+}
 function loadData(){
   try{
     const s=localStorage.getItem('discipline-v3');
@@ -940,6 +964,7 @@ document.addEventListener('click', e => {
   if (checkinBtn && !checkinBtn.disabled) { showHabitCheckIn(checkinBtn.dataset.habitId); }
 });
 
+checkShugyoReset();
 render();
 checkBackupReminder();
 updateReminderBtn();
