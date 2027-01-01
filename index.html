@@ -207,6 +207,8 @@
         <span>Ukiyo-e</span>
       </div>
     </div>
+    <div class="setting-row" style="margin-top:12px;"><span class="setting-label">Random Daily Theme</span><button class="setting-btn" id="randomThemeBtn" onclick="setRandomTheme()">Off</button>
+    </div>
     <div class="setting-row"><span class="setting-label">Share App</span><button class="setting-btn" onclick="showShareModal()">Share Link</button></div>
     <div class="setting-row"><span class="setting-label">Daily Backup Reminder</span><button class="setting-btn" id="reminderBtn" onclick="toggleReminder()">Off</button></div>
     <h4 style="margin:20px 0 10px;font-size:0.85rem;color:var(--text-muted);">💾 Backups (Last 3)</h4>
@@ -441,21 +443,51 @@ function updateReminderBtn() {
   if (btn) btn.textContent = localStorage.getItem('backupReminder') === 'true' ? 'On' : 'Off';
 }
 
+const THEMES = ['yozakura', 'zen', 'ukiyoe'];
+
 function setTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem('theme', theme);
+  localStorage.setItem('randomTheme', 'false');
   document.querySelectorAll('.theme-option').forEach(opt => {
     opt.classList.toggle('active', opt.dataset.theme === theme);
   });
+  updateRandomThemeBtn();
   showToast('Theme: ' + (theme === 'yozakura' ? 'Yozakura' : theme === 'zen' ? 'Zen Garden' : 'Ukiyo-e'));
 }
 
+function setRandomTheme() {
+  const isRandom = localStorage.getItem('randomTheme') === 'true';
+  localStorage.setItem('randomTheme', isRandom ? 'false' : 'true');
+  if (!isRandom) {
+    loadTheme();
+    showToast('Random daily theme enabled');
+  } else {
+    showToast('Random theme disabled');
+  }
+  updateRandomThemeBtn();
+}
+
+function updateRandomThemeBtn() {
+  const btn = document.getElementById('randomThemeBtn');
+  if (btn) btn.textContent = localStorage.getItem('randomTheme') === 'true' ? 'On' : 'Off';
+}
+
 function loadTheme() {
-  const saved = localStorage.getItem('theme') || 'yozakura';
-  document.documentElement.setAttribute('data-theme', saved);
+  const isRandom = localStorage.getItem('randomTheme') === 'true';
+  let theme;
+  if (isRandom) {
+    const today = new Date().toISOString().split('T')[0];
+    const hash = today.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    theme = THEMES[hash % THEMES.length];
+  } else {
+    theme = localStorage.getItem('theme') || 'yozakura';
+  }
+  document.documentElement.setAttribute('data-theme', theme);
   document.querySelectorAll('.theme-option').forEach(opt => {
-    opt.classList.toggle('active', opt.dataset.theme === saved);
+    opt.classList.toggle('active', opt.dataset.theme === theme);
   });
+  updateRandomThemeBtn();
 }
 
 function checkBackupReminder() {
