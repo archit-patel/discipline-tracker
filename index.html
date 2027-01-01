@@ -215,6 +215,7 @@
     <div id="backupsList" style="margin-bottom:16px;"></div>
     <div class="setting-row"><span class="setting-label">Export Backup</span><button class="setting-btn" onclick="exportData()">Download</button></div>
     <div class="setting-row"><span class="setting-label">Import Backup</span><button class="setting-btn" onclick="document.getElementById('importFile').click()">Upload</button><input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)"></div>
+    <div class="setting-row"><span class="setting-label">Import Habits Only</span><button class="setting-btn" onclick="document.getElementById('importHabitsFile').click()">Upload</button><input type="file" id="importHabitsFile" accept=".json" style="display:none" onchange="importHabits(event)"></div>
     <div class="setting-row"><span class="setting-label">Reset All</span><button class="setting-btn danger" onclick="showResetAllModal()">Reset</button></div>
     <div style="margin-top:28px;text-align:center;color:var(--text-muted);font-size:0.75rem;"><p>六つの試練 v1.1</p><p style="margin-top:4px;">Japanese-Inspired Discipline</p></div>
   </div>
@@ -877,6 +878,7 @@ function renderAchievements(){
 }
 function exportData(){const blob=new Blob([JSON.stringify({...data,daysActive:Array.from(data.daysActive)},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`discipline-${getToday()}.json`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
 function importData(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const raw=JSON.parse(ev.target.result);data=validateData(raw);saveData();render();showToast('Imported!');}catch(err){showToast('Invalid file');}};reader.readAsText(file);}
+function importHabits(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const raw=JSON.parse(ev.target.result);if(!raw.habits||!Array.isArray(raw.habits)){showToast('No habits found');return;}let added=0;raw.habits.forEach(h=>{if(h.name&&h.category){const id='habit_'+Date.now()+'_'+added;data.habits.push({id,name:h.name,description:h.description||'',category:h.category,target:h.target||30,timesPerDay:h.timesPerDay||1,streak:0,longestStreak:0,lastChecked:null,todayCount:0,todayDate:null,history:[],notes:{}});added++;}});if(added>0){saveData();render();showToast(`Added ${added} habits!`);}else{showToast('No valid habits');}}catch(err){showToast('Invalid file');}};reader.readAsText(file);e.target.value='';}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.log('SW:',e));
 
 // Event delegation for habit buttons (security: avoid inline handlers with user data)
