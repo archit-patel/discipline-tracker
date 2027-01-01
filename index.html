@@ -154,9 +154,7 @@
     .modal select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.85rem; margin-bottom: 14px; }
     .modal input[type="number"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.85rem; margin-bottom: 14px; }
     .modal label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; }
-    .edit-habit { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 0.7rem; cursor: pointer; margin-left: 6px; }
-    .delete-habit { background: var(--danger); color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.7rem; cursor: pointer; margin-left: 6px; }
-    .info-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 50%; display: inline-flex; align-items: center; vertical-align: middle; }
+        .info-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 50%; display: inline-flex; align-items: center; vertical-align: middle; }
     .info-btn:hover { background: var(--border); }
     .info-btn svg { width: 16px; height: 16px; }
     /* Water ripple - 5 waves using theme color */
@@ -294,9 +292,10 @@
       <input type="number" id="habitDays" value="100" min="1" max="365">
       <label>Times Per Day</label>
       <input type="number" id="habitTimesPerDay" value="1" min="1" max="20">
-      <div class="modal-btns">
+      <div class="modal-btns" style="flex-wrap:wrap;gap:8px;">
         <button class="btn btn-secondary" onclick="closeModal('addHabitModal')">Cancel</button>
-        <button class="btn btn-primary" onclick="addHabit()">Add</button>
+        <button class="btn btn-primary" onclick="addHabit()" id="saveHabitBtn">Add</button>
+        <button class="btn danger" id="deleteHabitBtn" style="display:none" onclick="deleteEditingHabit()">Delete</button>
       </div>
     </div>
   </div>
@@ -653,6 +652,8 @@ function showAddHabitModal(category){
   document.getElementById('habitCategory').value=category||'shugyo';
   document.getElementById('habitDays').value='100';
   document.getElementById('habitTimesPerDay').value='1';
+  document.getElementById('saveHabitBtn').textContent = 'Add';
+  document.getElementById('deleteHabitBtn').style.display = 'none';
   document.getElementById('addHabitModal').classList.add('active');
 }
 
@@ -666,7 +667,19 @@ function showEditHabitModal(habitId){
   document.getElementById('habitCategory').value = h.category || 'shugyo';
   document.getElementById('habitDays').value = h.target || 100;
   document.getElementById('habitTimesPerDay').value = h.timesPerDay || 1;
+  document.getElementById('saveHabitBtn').textContent = 'Save';
+  document.getElementById('deleteHabitBtn').style.display = 'inline-block';
   document.getElementById('addHabitModal').classList.add('active');
+}
+
+function deleteEditingHabit(){
+  if(!editingHabitId) return;
+  data.habits = data.habits.filter(h=>h.id!==editingHabitId);
+  editingHabitId = null;
+  saveData();
+  closeModal('addHabitModal');
+  render();
+  showToast('Habit deleted');
 }
 
 function addHabit(){
@@ -700,13 +713,6 @@ function addHabit(){
   render();
 }
 
-function deleteHabit(id){
-  if(!confirm('Delete this habit?'))return;
-  data.habits=data.habits.filter(h=>h.id!==id);
-  saveData();
-  render();
-  showToast('Habit deleted');
-}
 
 function getHabitData(id){return data.habits.find(h=>h.id===id);}
 
@@ -827,18 +833,14 @@ function render(){
       const dailyLabel = tpd > 1 ? ` (${todayCount}/${tpd})` : '';
       return `<div class="category-item ${hMissed?'missed':''}">
         <div class="item-header">
-          <span class="item-title">${esc(h.name)}${tpd>1?` <small style="color:var(--text-muted)">${tpd}x/day</small>`:''}</span>
+          <span class="item-title edit-habit" data-habit-id="${esc(h.id)}" style="cursor:pointer">${esc(h.name)}${tpd>1?` <small style="color:var(--text-muted)">${tpd}x/day</small>`:''}</span>
           ${createProgressCircle(hPct,hDone?'✓':h.streak,hDone)}
         </div>
-        ${h.description?`<div class="item-desc">${esc(h.description)}</div>`:''}
+        ${h.description?`<div class="item-desc edit-habit" data-habit-id="${esc(h.id)}" style="cursor:pointer">${esc(h.description)}</div>`:''}
         ${hNote?`<div class="item-desc" style="font-style:italic">"${esc(hNote)}"</div>`:''}
         <div class="item-footer">
           <span class="streak ${h.streak>0?'active':''}">火 ${h.streak}/${h.target}${dailyLabel}</span>
-          <div class="btn-group">
-            <button class="edit-habit" data-habit-id="${esc(h.id)}">✎</button>
-            <button class="delete-habit" data-habit-id="${esc(h.id)}">×</button>
-            <button class="btn btn-primary habit-checkin ${dailyDone?'done':''}" data-habit-id="${esc(h.id)}" ${dailyDone?'disabled':''}>${dailyDone?'✓':'+'}</button>
-          </div>
+          <button class="btn btn-primary habit-checkin ${dailyDone?'done':''}" data-habit-id="${esc(h.id)}" ${dailyDone?'disabled':''}>${dailyDone?'✓':'+'}</button>
         </div>
       </div>`;
     }).join('');
@@ -863,7 +865,19 @@ function render(){
   }).join('');
 }
 
-function renderHistory(){const all=new Set();TESTS.forEach(t=>getTestData(t.id).history.forEach(d=>all.add(d)));const sorted=Array.from(all).sort().reverse().slice(0,30);if(!sorted.length){document.getElementById('historyList').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:40px;">No history yet.</p>';return;}document.getElementById('historyList').innerHTML=sorted.map(date=>{const d=new Date(date+'T12:00:00'),cnt=TESTS.filter(t=>getTestData(t.id).history.includes(date)).length;return`<div class="history-item"><span class="history-date">${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span class="history-count">${cnt}/6</span></div>`;}).join('');}
+function renderHistory(){
+  const habits=data.habits||[];
+  const all=new Set();
+  habits.forEach(h=>(h.history||[]).forEach(d=>all.add(d)));
+  const sorted=Array.from(all).sort().reverse().slice(0,30);
+  const totalH=habits.length;
+  if(!sorted.length){document.getElementById('historyList').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:40px;">No history yet.</p>';return;}
+  document.getElementById('historyList').innerHTML=sorted.map(date=>{
+    const d=new Date(date+'T12:00:00');
+    const cnt=habits.filter(h=>(h.history||[]).includes(date)).length;
+    return`<div class="history-item"><span class="history-date">${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</span><span class="history-count">${cnt}/${totalH}</span></div>`;
+  }).join('');
+}
 function renderAchievements(){
   const completed=ACHIEVEMENTS.filter(a=>a.check(data));
   const locked=ACHIEVEMENTS.filter(a=>!a.check(data));
@@ -885,9 +899,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 document.addEventListener('click', e => {
   const editBtn = e.target.closest('.edit-habit[data-habit-id]');
   if (editBtn) { showEditHabitModal(editBtn.dataset.habitId); return; }
-
-  const deleteBtn = e.target.closest('.delete-habit[data-habit-id]');
-  if (deleteBtn) { deleteHabit(deleteBtn.dataset.habitId); return; }
 
   const checkinBtn = e.target.closest('.habit-checkin[data-habit-id]');
   if (checkinBtn && !checkinBtn.disabled) { showHabitCheckIn(checkinBtn.dataset.habitId); }
